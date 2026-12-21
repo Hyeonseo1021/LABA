@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Dialog } from './AccountUI'
+import type { Lab } from './accounts'
+import type { Meeting, Project } from './data'
+import { groups, labels } from './schedule'
+import switchOn from './assets/home/dropdown.svg'
+
+type Props = {
+  current?: Meeting
+  initialKind: Meeting['kind']
+  date: string
+  lab: Lab
+  projects: Project[]
+  userId: string
+  close: () => void
+  commit: (entry: Meeting | null) => void
+}
+
+function Toggle({ label, enabled, change }: { label: string; enabled: boolean; change: () => void }) {
+  return <button type="button" className="schedule-toggle" role="switch" aria-checked={enabled}
+    aria-label={label} onClick={change}>{enabled ? <img alt="" src={switchOn}/> : <span/>}</button>
+}
+
+export default function ScheduleEditor({ current, initialKind, date, lab, projects, userId, close, commit }: Props) {
+  const [kind, setKind] = useState(current?.kind ?? initialKind)
+  const [repeat, setRepeat] = useState(current?.repeat)
+  const [online, setOnline] = useState(!!current?.online)
+  const [reminder, setReminder] = useState(current?.reminder)
+  const [guests, setGuests] = useState(current?.guests ?? [])
+  const [removing, setRemoving] = useState(false)
+  const [error, report] = useState('')
+  const readonly = !!current && current.ownerId !== userId
+  const choices = projects.flatMap(project => project.research.map(name => project.year + '년 · ' + project.project + ' / ' + name))
+  function save(entry: Meeting | null) {
+    try { commit(entry) } catch { report('일정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.') }
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (readonly) return
+    const form = new FormData(event.currentTarget)
+    const field = (key: string) => String(form.get(key) ?? '').trim()
+    if (!field('title')) return report('일정 제목을 입력해 주세요.')
+    if (field('endTime') && field('time') >= field('endTime')) return report('종료 시간은 시작 시간보다 늦어야 합니다.')
+    if (online && !/^https?:\/\//i.test(field('place'))) return report('http 또는 https로 시작하는 링크를 입력해 주세요.')
+    save({
+      id: current?.id ?? crypto.randomUUID(), title: field('title'), kind, ownerId: userId,
+      followUpFor: kind === '개인' ? undefined : current?.followUpFor,
+      day: field('day'), time: field('time'), endTime: field('endTime'), place: field('place'),
+      online, guests: kind === '개인' ? [] : guests, reminder, repeat, research: field('research'), memo: field('memo'),
+    })
+  }
+  if (removing && current) return <Dialog title="일정을 삭제할까요?" close={() => setRemoving(false)}>
+    <p>{current.title}{current.repeat ? ' · 반복 일정 전체가 삭제됩니다.' : ''}</p>
+    <div className="switch-actions">
+      <button className="button" onClick={() => setRemoving(false)}>취소</button>
+      <button className="button danger" onClick={() => save(null)}>일정 삭제</button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+  </Dialog>
+  return <Dialog title={readonly ? '일정 상세' : current ? '일정 변경' : '새 일정 추가'} close={close}>
+    <form className="schedule-editor" onSubmit={submit}>
+      <p>{readonly ? '작성자만 일정을 변경할 수 있습니다.' : current?.repeat ? '저장하면 반복 일정 전체가 변경됩니다.' :
+        kind === '개인' ? '나의 일정은 내 계정에서만 보입니다.' : '같은 연구실 구성원이 이 PC에서 볼 수 있습니다.'}</p>
+      <fieldset disabled={readonly}>
+        <label className="field">제목 *<input autoFocus required name="title" defaultValue={current?.title} maxLength={100} placeholder="일정 제목을 입력하세요"/></label>
+        <div className="field">카테고리 *
+          <div className="schedule-options">{groups.map(value => <button type="button" key={value}
+            aria-pressed={value === kind} onClick={() => setKind(value)}>{labels[value]}</button>)}</div>
+        </div>
+        <div className="schedule-dates">
+          <label className="field">날짜 *<input name="day" type="date" min="1900-01-01" max="9999-12-31" defaultValue={current?.day ?? date} required/></label>
+          <label className="field">시작 시간 *<input name="time" type="time" defaultValue={current?.time} required/></label>
+          <label className="field">종료 시간<input name="endTime" type="time" defaultValue={current?.endTime}/></label>
+        </div>
+        <div className="field">
+          <div className="schedule-caption">반복 설정<Toggle label="반복 설정" enabled={!!repeat} change={() => setRepeat(repeat ? undefined : 'weekly')}/></div>
+          <div className="schedule-options">
+            <button type="button" aria-pressed={!repeat} onClick={() => setRepeat(undefined)}>없음</button>
+            <button type="button" aria-pressed={repeat === 'weekly'} onClick={() => setRepeat('weekly')}>매주</button>
+            <button type="button" aria-pressed={repeat === 'monthly'} onClick={() => setRepeat('monthly')}>매월</button>
+          </div>
+        </div>
+        <div className="field">
+          <div className="schedule-caption">장소<div className="schedule-options">
+            <button type="button" aria-pressed={!online} onClick={() => setOnline(false)}>오프라인</button>
+            <button type="button" aria-pressed={online} onClick={() => setOnline(true)}>온라인 링크</button>
+          </div></div>
+          <input aria-label="장소" name="place" type={online ? 'url' : 'text'} defaultValue={current?.place} maxLength={500} placeholder={online ? 'https://' : '장소를 입력하세요'}/>
+        </div>
+        {kind !== '개인' && <div className="field">
+          <div className="schedule-caption">참석자<small>총 {guests.length}명 선택됨</small></div>
+          <div className="schedule-options">{lab.members.map(person => <button type="button" key={person.userId}
+            aria-pressed={guests.includes(person.userId)} onClick={() => setGuests(guests.includes(person.userId)
+              ? guests.filter(id => id !== person.userId) : [...guests, person.userId])}>{person.name}</button>)}</div>
+        </div>}
+        <div className="field">
+          <div className="schedule-caption">알림<Toggle label="알림 설정" enabled={!!reminder} change={() => setReminder(reminder ? undefined : 10)}/></div>
+          {reminder && <div className="schedule-options">{[10, 60, 1440].map((minutes, index) =>
+            <button type="button" key={minutes} aria-pressed={reminder === minutes} onClick={() => setReminder(minutes)}>
+              {['10분 전','1시간 전','하루 전'][index]}</button>)}<small>작성자의 앱 알림에 표시됩니다.</small></div>}
+        </div>
+        <label className="field">관련 연구<select name="research" defaultValue={current?.research}>
+          <option value="">선택 안 함</option>{choices.map(value => <option key={value}>{value}</option>)}
+        </select></label>
+        <label className="field">메모<textarea name="memo" rows={2} maxLength={2000} defaultValue={current?.memo} placeholder="공유할 내용을 입력하세요"/></label>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      {!readonly && <footer>
+        {current && <button type="button" className="button danger-outline" onClick={() => setRemoving(true)}>일정 삭제</button>}
+        <button type="button" className="button" onClick={close}>취소</button>
+        <button className="button dark">{current ? '변경 완료' : '저장'}</button>
+      </footer>}
+    </form>
+  </Dialog>
+}

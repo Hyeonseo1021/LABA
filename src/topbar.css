@@ -1,0 +1,44 @@
+.main-area { --topbar-height: 60px; }
+.topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--topbar-height);
+  padding: 0 28px;
+  background: white;
+  border-bottom: 1px solid #e2e2e2;
+  font-family: "Noto Sans KR", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  color: #222;
+}
+.topbar strong { font-size: 18px; }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #8d8d8d;
+  font-size: 12px;
+}
+.topbar-right .icon-button { position: relative; }
+.topbar-right img { display: block; flex: none; }
+.alert-dot {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #b3261e;
+}
+
+@media (min-width: 1000px) {
+  .topbar-right { font-size: 13px; }
+}
+@media (max-height: 670px) {
+  .main-area { --topbar-height: 48px; }
+}
+@media (max-width: 760px) {
+  .topbar { padding: 0 16px; justify-content: flex-start; gap: 10px; }
+  .topbar-right { margin-left: auto; }
+  .topbar-right span { display: none; }
+}

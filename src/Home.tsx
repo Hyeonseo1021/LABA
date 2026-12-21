@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Lab, Member } from './accounts'
+import { readList } from './data'
+import type { Meeting, Project } from './data'
+import { dayKey, days, eventsFor, groups, labels, monthCells, shiftMonth } from './schedule'
+import type { Filter } from './schedule'
+import { Dialog } from './AccountUI'
+import HomeCards from './HomeCards'
+import ScheduleEditor from './ScheduleEditor'
+import picker from './assets/home/picker.svg'
+import '@fontsource/noto-sans-kr/400.css'
+import '@fontsource/noto-sans-kr/500.css'
+import '@fontsource/noto-sans-kr/700.css'
+import './home.css'
+
+type HomeProps = {
+  lab: Lab
+  member: Member
+  projects: Project[]
+  now: Date
+  meetings: Meeting[]
+  save: (events: Meeting[]) => void
+  openArchive: () => void
+  invite: () => void
+}
+
+const filters: Filter[] = ['전체', ...groups]
+const timeText = (time: string) => time.endsWith(':00') ? Number(time.slice(0, 2)) + '시' : time
+
+function MonthPicker({ date, select }: { date: Date; select: (date: Date) => void }) {
+  const [open, setOpen] = useState(false)
+  const [year, setYear] = useState(date.getFullYear())
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  return <div className="month-select" ref={root} onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}>
+    <button className="month-label" aria-expanded={open} onClick={() => { setYear(date.getFullYear()); setOpen(!open) }}>
+      {date.getFullYear()}년 {date.getMonth() + 1}월 <img src={picker} alt=""/>
+    </button>
+    {open && <div className="month-popup">
+      <div><button aria-label="이전 해" disabled={year <= 1900} onClick={() => setYear(year - 1)}>‹</button>
+        <strong>{year}년</strong>
+        <button aria-label="다음 해" disabled={year >= 9999} onClick={() => setYear(year + 1)}>›</button>
+      </div>
+      {Array.from({length:12}, (_, month) => <button key={month}
+        aria-pressed={month === date.getMonth() && year === date.getFullYear()}
+        onClick={() => { select(shiftMonth(date, (year - date.getFullYear()) * 12 + month - date.getMonth())); setOpen(false) }}>
+        {month + 1}월
+      </button>)}
+    </div>}
+  </div>
+}
+
+export default function Home({ lab, member, projects, now, meetings, save, openArchive, invite }: HomeProps) {
+  const [date, setDate] = useState(now)
+  const [filter, setFilter] = useState<Filter>('전체')
+  const [full, setFull] = useState(false)
+  const [list, setList] = useState(false)
+  const [edit, setEdit] = useState<Meeting | 'new' | 'choose' | null>(null)
+  const [error, setError] = useState('')
+  const checkedKey = 'laba.schedule.checked.' + lab.id + '.' + member.userId
+  const [checked, setChecked] = useState(() => {
+    try { return readList<string>(checkedKey) } catch { return null }
+  })
+  const key = dayKey(date)
+  const cells = monthCells(date)
+  const weeks = cells.length / 7
+  const calendarHeight = weeks * 61 + 1 // 61px per row on the 900px design, plus the top border.
+  const events = eventsFor(meetings, date, filter)
+  const own = events.filter(item => item.ownerId === member.userId)
+  const showGroups = filter === '전체' ? groups : [filter]
+  const first = date.getFullYear() === 1900 && date.getMonth() === 0
+  const last = date.getFullYear() === 9999 && date.getMonth() === 11
+
+  function changeChecked(value: string) {
+    if (!checked) return
+    const next = checked.includes(value) ? checked.filter(id => id !== value) : [...checked, value]
+    try {
+      localStorage.setItem(checkedKey, JSON.stringify(next))
+      setChecked(next)
+      setError('')
+    } catch { setError('일정 확인 상태를 저장하지 못했습니다.') }
+  }
+
+  function eventRow(event: Meeting) {
+    const token = key + '/' + event.id
+    const done = checked?.includes(token)
+    return <div className="agenda-item" data-kind={event.kind} key={event.id}>
+      <button onClick={() => setEdit(event)} title={event.title} className={done ? 'checked' : ''}>
+        {timeText(event.time)} | {event.title}
+      </button>
+      <button className="agenda-check" aria-pressed={!!done} aria-label={event.title + ' 일정 확인'}
+        disabled={!checked} onClick={() => changeChecked(token)}>{done ? '✓' : ''}</button>
+    </div>
+  }
+
+  return <div className={'home-dashboard' + (full ? ' expanded' : '')}>
+    <div className="home-intro" hidden={full}>
+      <h1>안녕하세요, {member.name}님!</h1>
+      <HomeCards lab={lab} member={member} projects={projects} today={dayKey(now)}
+        openArchive={openArchive} invite={invite}/>
+    </div>
+    <div className="home-columns">
+      <section className="home-calendar card" aria-label="연구실 캘린더">
+        <header>
+          <h2><span aria-hidden="true">▦</span>연구실 캘린더</h2>
+          <button className="full-calendar" onClick={() => setFull(!full)}>{full ? '← 홈으로' : '전체 보기 →'}</button>
+        </header>
+        <div className="calendar-tools">
+          <div className="home-filters">
+            {filters.map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {value === '전체' ? value : labels[value]}
+            </button>)}
+          </div>
+          <div className="calendar-key">
+            {groups.map((kind, index) => <span key={kind} data-kind={kind}><i/>{['나', '랩', '회의'][index]}</span>)}
+          </div>
+        </div>
+        <div className="home-month">
+          <div className="month-actions">
+            <MonthPicker date={date} select={setDate}/>
+            <div className="month-steps">
+              <button aria-label="이전 달" disabled={first} onClick={() => setDate(shiftMonth(date,-1))}>‹</button>
+              <button onClick={() => setDate(now)}>오늘</button>
+              <button aria-label="다음 달" disabled={last} onClick={() => setDate(shiftMonth(date,1))}>›</button>
+            </div>
+          </div>
+          <div className="day-names">{days.map(day => <span key={day}>{day}</span>)}</div>
+          <div className="home-days" style={{
+            gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))`,
+            maxHeight: full ? undefined : `max(${calendarHeight}px, ${calendarHeight / 9}vh)`,
+          }}>
+            {cells.map((day, index) => {
+              if (!day) return <span key={index}/>
+              const id = dayKey(day)
+              const dayEvents = eventsFor(meetings, day, filter)
+              return <button key={id} aria-label={id + ' 일정 ' + dayEvents.length + '건'}
+                aria-pressed={id === key} aria-current={id === dayKey(now) ? 'date' : undefined}
+                onClick={() => setDate(day)}>
+                <span className="day-number"><span>{day.getDate()}</span>
+                  {!!dayEvents.length && <small>{dayEvents.length > 2 ? '+' + (dayEvents.length - 2) : ''}</small>}
+                </span>
+                {dayEvents.slice(0,2).map(event => <span className="day-event" data-kind={event.kind}
+                  key={event.id} title={event.time + ' ' + event.title}>
+                  {id === key && timeText(event.time) + ' '}{event.title}
+                </span>)}
+              </button>
+            })}
+          </div>
+        </div>
+      </section>
+      <section className="home-agenda card" aria-label="선택한 날짜의 일정">
+        <div className="agenda-actions">
+          <button onClick={() => setEdit('new')}>+ 일정 추가</button>
+          <button disabled={!own.length} title={!own.length ? '이 날짜에 직접 등록한 일정이 없습니다.' : undefined}
+            onClick={() => setEdit(own.length === 1 ? own[0] : 'choose')}>일정 변경</button>
+        </div>
+        <header>
+          <h2>{date.getMonth()+1}월 {date.getDate()}일 ({days[date.getDay()]})</h2>
+          <div>
+            <button aria-label="분류별 보기" aria-pressed={!list} onClick={() => setList(false)}>▧</button>
+            <button aria-label="시간순 보기" aria-pressed={list} onClick={() => setList(true)}>☷</button>
+          </div>
+        </header>
+        <div className="agenda-content">
+          {list ? (events.length ? events.map(eventRow) : <p>등록된 일정이 없습니다.</p>) :
+            showGroups.map(kind => {
+              const entries = events.filter(event => event.kind === kind)
+              return <section key={kind} data-kind={kind}>
+                <h3><i/>{labels[kind]}</h3>
+                {entries.length ? entries.map(eventRow) : <p>등록된 일정이 없습니다.</p>}
+              </section>
+            })}
+          {(error || !checked) && <p role="alert">{error || '일정 확인 상태를 불러오지 못했습니다.'}</p>}
+        </div>
+      </section>
+    </div>
+    {edit === 'choose' ? <Dialog title="변경할 일정 선택" close={() => setEdit(null)}>
+      {own.map(event => <button className="button" key={event.id} onClick={() => setEdit(event)}>{event.time} · {event.title}</button>)}
+    </Dialog> : edit && <ScheduleEditor current={edit === 'new' ? undefined : edit} date={key}
+      initialKind={filter === '전체' ? '개인' : filter} lab={lab} projects={projects} userId={member.userId}
+      close={() => setEdit(null)} commit={entry => {
+        const rest = meetings.filter(item => edit === 'new' || item.id !== edit.id)
+        save(entry ? [...rest, entry] : rest)
+        if (entry) {
+          setDate(new Date(entry.day + 'T12:00:00'))
+          if (filter !== '전체' && filter !== entry.kind) setFilter('전체')
+        }
+        setEdit(null)
+      }}/>}
+  </div>
+}

@@ -1,0 +1,62 @@
+import type { ArchiveItem, Meeting } from './data'
+import type { Lab } from './accounts'
+import { dayKey, eventsFor, monthCells } from './schedule.ts'
+
+export type ActionItem = { title: string; assignee: string; due: string; done: boolean }
+export type MeetingRecord = {
+  id: string
+  event: Meeting
+  started: number
+  stage: 'live' | 'review' | 'saved'
+  paused: boolean
+  notes: { author: string; body: string; elapsed: number }[]
+  decision: string
+  task?: ActionItem
+  reviewed?: boolean
+  confirmed?: boolean
+  deferred?: boolean
+  draft?: Meeting
+}
+export const minutesKey = (labId: string) => 'laba.minutes.v1.' + labId
+export const occurrenceId = (event: Meeting) => event.id + (event.repeat ? ':' + event.day : '')
+export const asDate = (day: string) => new Date(day + 'T12:00:00')
+export const dateText = (day: string) => asDate(day).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })
+export const when = (event: Meeting) => dateText(event.day) + ' (' + '일월화수목금토'.charAt(asDate(event.day).getDay()) + ') ' + event.time
+export const participants = (event: Meeting, lab: Lab) =>
+  lab.members.filter(person => person.userId === event.ownerId || event.guests?.includes(person.userId))
+export const names = (event: Meeting, lab: Lab) => participants(event, lab).map(p => p.name).join(' · ') || '참여자 없음'
+
+export function scheduledDays(month: Date, meetings: Meeting[], records: MeetingRecord[]) {
+  const started = new Set(records.map(record => record.id))
+  return monthCells(month).map(date => {
+    if (!date) return null
+    const day = dayKey(date)
+    const events = eventsFor(meetings, date)
+      .filter(event => event.kind !== '개인')
+      .map(event => ({ ...event, day }))
+      .filter(event => !started.has(occurrenceId(event)))
+    return { date, day, events }
+  })
+}
+
+export function startRecord(event: Meeting): MeetingRecord {
+  return { id: occurrenceId(event), event, started: Date.now(), stage: 'live', paused: false, notes: [], decision: '' }
+}
+
+export function newDraft(record: MeetingRecord, userId: string) {
+  const date = asDate(record.event.day)
+  date.setDate(date.getDate() + 7)
+  return {
+    id: '', followUpFor: record.id, kind: record.event.kind, ownerId: userId,
+    title: record.event.title + ' 후속 회의', day: dayKey(date), time: record.event.time,
+    guests: [...new Set([record.event.ownerId, ...record.event.guests ?? []])].filter(id => id !== userId),
+    place: record.event.place, online: record.event.online,
+  }
+}
+
+export function references(items: ArchiveItem[], userId: string, query: string) {
+  const keyword = query.trim().toLowerCase()
+  return items.filter(item => !item.deletedAt && item.aiSearch &&
+    (item.ownerId === userId || (item.visibility === 'all' && item.aiAudience === 'all')) &&
+    [item.name, item.project, item.category, item.research, item.description].some(value => value?.toLowerCase().includes(keyword)))
+}

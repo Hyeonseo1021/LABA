@@ -1,0 +1,48 @@
+{
+  "name": "golab-lab-assistant",
+  "private": true,
+  "version": "0.2.10",
+  "description": "LABA 랩 어시스턴트 Windows 데스크톱 앱",
+  "author": "GoLab",
+  "main": "desktop/main.cjs",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "tsc -b && vite build",
+    "start": "npm run build && electron .",
+    "package:win": "npm run build && electron-builder --win portable"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-kr": "^5.3.1",
+    "@fontsource/noto-sans-kr": "^5.3.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "build": {
+    "appId": "kr.ac.scnu.golab.laba",
+    "productName": "LABA",
+    "directories": {
+      "output": "release/LABA"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "artifactName": "LABA-${version}-portable.${ext}"
+    }
+  }
+}
