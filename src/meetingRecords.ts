@@ -57,6 +57,7 @@ export function newDraft(record: MeetingRecord, userId: string) {
 export function references(items: ArchiveItem[], userId: string, query: string) {
   const keyword = query.trim().toLowerCase()
   return items.filter(item => !item.deletedAt && item.aiSearch &&
-    (item.ownerId === userId || (item.visibility === 'all' && item.aiAudience === 'all')) &&
+    (item.ownerId === userId || (item.visibility === 'all' && item.aiAudience === 'all') ||
+      (item.visibility !== 'private' && item.aiAudience === 'participants' && item.participantIds?.includes(userId))) &&
     [item.name, item.project, item.category, item.research, item.description].some(value => value?.toLowerCase().includes(keyword)))
 }

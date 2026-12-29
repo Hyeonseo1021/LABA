@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createLab, emptyDirectory, migrateRobots, spaceFor } from '../src/accounts.ts'
+import { emptyDirectory, spaceFor } from '../src/accounts.ts'
+import { migrateRobots } from '../src/legacyDirectory.ts'
+import { createLab } from './fixtures.mjs'
 import { currentRobot, previewStatus, previewResponse, requestChange, robotStatus, saveRobot } from '../src/robot.ts'
 
 const sample = { id: '  R-32 ', name: '  연구실 로봇 ', model: '  ', location: ' 회의실 ' }

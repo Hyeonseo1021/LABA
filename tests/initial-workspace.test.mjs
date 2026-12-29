@@ -1,12 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createLab, emptyDirectory, retireExamples, spacesFor, startScreen } from '../src/accounts.ts'
+import { retireExamples } from '../src/legacyDirectory.ts'
+import { createLab } from './fixtures.mjs'
 import { archiveKey, buildTree, readList, withoutExamples } from '../src/data.ts'
 
+const visible = data => data.labs.filter(lab => !lab.retiredSample).map(lab => lab.id)
+
 function setup() {
-  const data = emptyDirectory()
-  data.session = 'owner'
-  data.accounts.push({ id: 'owner', name: '대표자' })
+  // 이전 PC에 남은 자료는 당시의 초대 목록을 포함한다.
+  const data = { accounts: [{ id: 'owner', name: '대표자' }], session: 'owner', labs: [], invites: [] }
   const first = createLab(data, 'GoLab', '순천대학교')
   data.labs[0].sample = true
   const second = createLab(data, 'SSLab', '순천대학교')
@@ -35,7 +37,7 @@ test('an untouched legacy pair returns to first use without losing the account',
   assert.deepEqual(readList(archiveKey(first), storage), [])
   assert.equal(data.session, 'owner')
   assert.equal(data.labs.length, 2)
-  assert.deepEqual(startScreen(data), { page: 'first' })
+  assert.deepEqual(visible(data), [])
   assert.equal(retireExamples(data, storage), false)
 })
 
@@ -47,7 +49,7 @@ test('user records including trash, invitations, and identically named manual la
   storage.setItem(archiveKey(first), JSON.stringify([{ id: 'demo-1', name: '회의록' }, ...real]))
   retireExamples(data, storage)
   assert.deepEqual(readList(archiveKey(first), storage), real)
-  assert.deepEqual(spacesFor(data).map(space => space.lab.id), [first, second, manual])
+  assert.deepEqual(visible(data), [first, second, manual])
   assert.deepEqual(withoutExamples([{ id: 'demo-1', ownerId: 'owner' }, { id: 'demo-8' }]).length, 2)
 })
 
@@ -64,5 +66,5 @@ test('unreadable stored records never get replaced with an empty list', () => {
   storage.setItem(archiveKey(first), 'broken')
   assert.throws(() => retireExamples(data, storage))
   assert.equal(storage.getItem(archiveKey(first)), 'broken')
-  assert.equal(spacesFor(data).length, 2)
+  assert.equal(visible(data).length, 2)
 })

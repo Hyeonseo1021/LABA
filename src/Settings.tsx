@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Dialog, LabCards, Link, ProfileFields, profileValues } from './AccountUI'
-import { activeUser, saveProfile } from './accounts'
+import { activeUser } from './accounts'
+import { saveProfile } from './server'
 import type { Account, Space } from './accounts'
 import type { Actions } from './Laba'
 
@@ -49,12 +50,14 @@ export function Settings({ space, user, actions, accountError, switchLab }: Work
       <form className="card settings-card" onChange={() => setSaved(false)} onSubmit={event => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
-        actions.change(next => {
-          if (tab === '내 프로필') saveProfile(next, lab.id, profileValues(form))
-          else activeUser(next).chooseOnStart = form.has('choose')
+        if (tab === '내 프로필') void actions.run(async () => {
+          await saveProfile(lab.id, profileValues(form))
           return { page: 'archive', labId: lab.id }
-        })
-        setSaved(true)
+        }).then(setSaved)
+        else setSaved(actions.change(next => {
+          activeUser(next).chooseOnStart = form.has('choose')
+          return { page: 'archive', labId: lab.id }
+        }))
       }}>
         {tab === '내 프로필' ? <>
           <h2>연구실 프로필</h2>

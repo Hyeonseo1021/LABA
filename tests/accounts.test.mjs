@@ -1,83 +1,63 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  acceptInvite, activeUser, createLab, emptyDirectory, issueInvite, login, pendingInvitation,
-  register, saveProfile, spaceFor, spacesFor, startScreen,
-} from '../src/accounts.ts'
+import { activeUser, emptyDirectory, readDevice, saveDevice, spaceFor, startScreen, toDirectory } from '../src/accounts.ts'
+import { saveRobot } from '../src/robot.ts'
 
-const address = 'owner@example.test'
-const password = 'development-password'
+const account = { id: 'me', email: 'me@example.test', name: '연구자' }
+const member = (userId, role = 'member', needsProfile = false) =>
+  ({ userId, role, name: userId, department: '', position: '', needsProfile })
+const lab = (id, ...members) => ({ id, name: 'GoLab', institution: '학교', members })
+const noDevice = { users: {}, labs: {} }
+const directory = (labs, device = noDevice) => toDirectory(account, { labs }, device)
 
-async function fixture() {
-  const data = emptyDirectory()
-  await register(data, address, '대표', password)
-  const lab = createLab(data, 'GoLab', '학교')
-  return { data, lab }
+function memoryStorage() {
+  const saved = new Map()
+  return { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) }
 }
 
-test('new account, logout and returning user with a single lab', async () => {
-  const d = emptyDirectory()
-  assert.equal(startScreen(d).page, 'signup')
-  await register(d, address, '대표', password)
-  assert.equal(startScreen(d).page, 'first')
-  assert.ok(!JSON.stringify(d).includes(password))
-  await assert.rejects(register(d, address.toUpperCase(), '중복', password))
-  const labId = createLab(d, 'GoLab', '학교')
-  assert.equal(spaceFor(d, labId).member.role, '대표자')
-  delete d.session
-  assert.equal(startScreen(d).page, 'signup')
-  await assert.rejects(login(d, address, 'wrong'))
-  assert.equal(d.session, undefined)
-  await login(d, ' ' + address.toUpperCase(), password)
-  assert.deepEqual(startScreen(d), { page: 'archive', labId })
+test('the first screen follows the session and memberships', () => {
+  assert.equal(startScreen(emptyDirectory()).page, 'signup')
+  assert.equal(startScreen(directory([])).page, 'first')
+  assert.deepEqual(startScreen(directory([lab('a', member('me'))])), { page: 'archive', labId: 'a' })
+  assert.deepEqual(startScreen(directory([lab('a', member('me', 'member', true))])), { page: 'profile', labId: 'a' })
 })
 
-test('same name labs stay separate and invalid last lab triggers selection', async () => {
-  const { data, lab } = await fixture()
-  const second = createLab(data, 'GoLab', '다른 학교')
-  saveProfile(data, second, { name: '연구자', department: '공학', position: '' })
-  assert.equal(spaceFor(data, lab).member.name, '대표')
-  assert.deepEqual(startScreen(data), { page: 'archive', labId: second })
+test('several labs open the last one unless it is gone or the user wants to choose', () => {
+  const data = directory([lab('a', member('me', 'owner')), lab('b', member('me'))])
+  assert.equal(startScreen(data).page, 'select')
+  activeUser(data).lastLab = 'b'
+  assert.deepEqual(startScreen(data), { page: 'archive', labId: 'b' })
   activeUser(data).chooseOnStart = true
   assert.equal(startScreen(data).page, 'select')
   activeUser(data).chooseOnStart = false
   activeUser(data).lastLab = 'removed'
   assert.equal(startScreen(data).page, 'select')
-  delete activeUser(data).lastLab
-  assert.equal(startScreen(data).page, 'select')
 })
 
-test('email invitation is bound to the address and resumes unfinished profile only once', async () => {
-  const { data, lab } = await fixture()
-  const invite = issueInvite(data, lab, '구성원', 'member@example.test')
-  await register(data, 'outsider@example.test', '외부인', password)
-  assert.throws(() => acceptInvite(data, { emailId: invite.id }))
-  assert.equal(spacesFor(data).length, 0)
-  await register(data, 'member@example.test', '연구자', password)
-  assert.equal(startScreen(data).page, 'accept')
-  assert.equal(pendingInvitation(data).id, invite.id)
-  acceptInvite(data, { emailId: invite.id })
-  assert.deepEqual(startScreen(data), { page: 'profile', labId: lab })
-  assert.throws(() => issueInvite(data, lab, '관리자'))
-  assert.throws(() => acceptInvite(data, { emailId: invite.id }))
-  saveProfile(data, lab, { name: '연구자', department: '', position: '' })
-  assert.equal(startScreen(data).page, 'archive')
+test('server roles are shown in Korean and only joined labs can be opened', () => {
+  const data = directory([lab('a', member('boss', 'owner'), member('me', 'admin'))])
+  assert.deepEqual(data.labs[0].members.map(m => m.role), ['대표자', '관리자'])
+  assert.equal(spaceFor(data, 'a').member.userId, 'me')
+  assert.throws(() => spaceFor(data, 'other'))
 })
 
-test('replacement, expiry, duplicate membership and one-use code', async () => {
-  const { data, lab } = await fixture()
-  const old = issueInvite(data, lab, '구성원')
-  const latest = issueInvite(data, lab, '구성원')
-  assert.throws(() => acceptInvite(data, { code: latest.code }), /이미 참여/)
-  await register(data, 'guest@example.test', '참여자', password)
-  assert.throws(() => acceptInvite(data, { code: old.code }))
-  const copy = structuredClone(data)
-  copy.invites[0].expires = Date.now() - 1
-  assert.throws(() => acceptInvite(copy, { code: latest.code }))
-  const code = latest.code.slice(0, 4).toLowerCase() + '-' + latest.code.slice(4)
-  assert.equal(acceptInvite(data, { code }), lab)
-  assert.equal(data.accounts.length, 2)
-  await register(data, 'other@example.test', '다른 계정', password)
-  assert.throws(() => acceptInvite(data, { code }))
-  assert.throws(() => spaceFor(data, lab))
+test('settings on this PC survive a reload without touching other accounts or labs', () => {
+  const storage = memoryStorage()
+  const labs = [lab('a', member('me', 'owner'), member('other'))]
+  storage.setItem('laba.device.v1', JSON.stringify({
+    users: { other: { lastLab: 'z' } }, labs: { z: { robots: [], lastRobot: {} }, a: { lastRobot: { other: 'R-1' } } },
+  }))
+  const data = directory(labs, readDevice(storage))
+  activeUser(data).lastLab = 'a'
+  saveRobot(data, 'a', { type: 'add', robot: { id: 'R-2', name: '로봇', location: '', model: '' } })
+  saveRobot(data, 'a', { type: 'select', id: 'R-2' })
+  saveDevice(data, storage)
+  const device = readDevice(storage)
+  assert.deepEqual(device.users.other, { lastLab: 'z' })
+  assert.ok(device.labs.z)
+  const again = directory(labs, device)
+  assert.equal(activeUser(again).lastLab, 'a')
+  assert.equal(again.labs[0].robots[0].id, 'R-2')
+  assert.deepEqual(again.labs[0].members.map(m => m.lastRobotId), ['R-2', 'R-1'])
+  assert.ok(!storage.getItem('laba.device.v1').includes(account.email))
 })

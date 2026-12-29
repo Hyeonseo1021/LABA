@@ -8,6 +8,7 @@ import './styles.css'
 import './account.css'
 import './sidebar.css'
 import './topbar.css'
+import './archive.css'
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

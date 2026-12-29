@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Dialog } from './AccountUI'
 import type { Lab, Member } from './accounts'
@@ -50,9 +50,17 @@ export default function HomeCards({ lab, member, projects, today, invite, openAr
   const [writing, write] = useState(false)
   const manager = member.role !== '구성원'
   const unread = notices.filter(item => !item.read.includes(member.userId))
-  const studies = projects.flatMap(project => project.research.map(name => {
-    const id = JSON.stringify([project.year, project.project, name])
-    const saved = progress.find(item => item.id === id)
+  useEffect(() => {
+    if (!projects.length || !progress.length) return
+    const ids = new Map(projects.flatMap(p => p.research.map((name, i) =>
+      [JSON.stringify([p.year, p.project, name]), p.studyIds?.[i]] as const)))
+    if (!progress.some(row => ids.get(row.id))) return
+    saveProgress(progress.filter(row => !progress.some(other => other.id === ids.get(row.id)))
+      .map(row => ({ ...row, id: ids.get(row.id) || row.id })))
+  }, [projects, progress])
+  const studies = projects.flatMap(project => project.research.map((name, index) => {
+    const id = project.studyIds?.[index] || JSON.stringify([project.year, project.project, name])
+    const saved = progress.find(item => item.id === id || item.id === JSON.stringify([project.year, project.project, name]))
     return { id, name, label: project.year + '년 · ' + project.project, percent: saved?.percent ?? 0, due: saved?.due ?? '' }
   }))
   const active = studies.filter(study => study.percent < 100)

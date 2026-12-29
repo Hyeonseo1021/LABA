@@ -1,0 +1,31 @@
+project_id = "laba"
+
+[api]
+enabled = true
+schemas = ["public"]
+
+[auth]
+enabled = true
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+max_frequency = "1m"
+
+# 운영 SMTP와 두 인증 메일 서식은 setup-gmail.cmd로 함께 적용한다.
+# 일반 배포와 로컬 개발에는 Gmail 앱 비밀번호가 필요하지 않다.
+
+[functions.api]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/api/index.ts"
+import_map = "./functions/api/deno.json"
+
+[functions.archive-download]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/archive-download/index.ts"
+import_map = "./functions/archive-download/deno.json"
