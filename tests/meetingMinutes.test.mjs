@@ -266,3 +266,20 @@ test('editing an assignee and due date preserves completion and the next agenda'
   assert.equal(find('.meet-next h3').textContent, task.title)
   assert.equal(record().task.done, false)
 })
+
+test('a second click carried over from booking cannot complete the minutes', async t => {
+  await openMinutes(t, { stage: 'review' })
+  await click('일정 확인 · 예약')
+  await click('일정에 추가')
+  const finish = [...dialog().querySelectorAll('button')].find(b => b.textContent === '회의록 완료')
+  assert.ok(finish)
+  const activate = detail => act(() => {
+    finish.dispatchEvent(new window.MouseEvent('click', { detail, bubbles: true, cancelable: true }))
+  })
+  await activate(2)
+  assert.equal(record().stage, 'review')
+  assert.ok(dialog().contains(finish))
+  await activate(1)
+  assert.equal(record().stage, 'saved')
+  assert.equal(calendar().length, 2)
+})

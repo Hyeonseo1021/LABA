@@ -124,7 +124,9 @@ export default function MeetingMinutes(props: Props) {
       commit={event => { if (book(event)) show(record.stage === 'review' ? 'finish' : 'booked') }} close={close}/>}
     {popup === 'finish' && booked && <MeetingDialog title="다음 회의를 예약했어요." hint="현재 회의록을 완료할까요?"
       cancel="검토 계속하기" close={close}
-      actions={<button className="mb primary" type="button" onClick={showMinutes}>회의록 완료</button>}>
+      actions={<button className="mb primary" type="button" onClick={e => {
+        if (e.detail < 2) showMinutes()
+      }}>회의록 완료</button>}>
       <Details event={booked} lab={lab}/>
     </MeetingDialog>}
     {popup === 'booked' && booked && <MeetingDialog title="예약한 다음 회의" close={close}
