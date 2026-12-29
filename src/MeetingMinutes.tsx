@@ -13,15 +13,19 @@ export default function MeetingMinutes(props: Props) {
   const [popup, show] = useState<Popup>()
   const [title, rename] = useState(event.title)
   const [text, edit] = useState(decision)
-  const review = record.stage === 'review'
+  const [checklistOpen, setChecklistOpen] = useState(false)
+  const review = record.stage === 'review' || checklistOpen
   const booked = meetings.find(m => m.followUpFor === record.id)
   const close = () => show(undefined)
   const schedule = () => show(booked ? 'booked' : 'book')
   const changeDecision = () => { edit(decision); show('decision') }
+  function showMinutes() {
+    if (record.stage === 'saved' || update({ stage: 'saved' })) setChecklistOpen(false)
+  }
 
   return <>
-    <MeetingHeader {...props}>
-      {!review && <button className="mb" onClick={() => update({ stage: 'review' })}>마무리 체크리스트</button>}
+    <MeetingHeader {...props} review={review}>
+      {!review && <button className="mb" onClick={() => setChecklistOpen(true)}>마무리 체크리스트</button>}
     </MeetingHeader>
     {review ? <div className="meet-grid review">
       <section className="meet-checklist">
@@ -49,7 +53,7 @@ export default function MeetingMinutes(props: Props) {
             {!booked && <button className="mb" aria-pressed={!!deferred} onClick={() => update({ deferred: !deferred })}>{deferred ? '보류 취소' : '다음에 정하기'}</button>}
           </div>
         </article>
-        <button className="mb primary" onClick={() => update({ stage: 'saved' })}>회의록으로 이동</button>
+        <button className="mb primary" onClick={showMinutes}>회의록으로 이동</button>
       </section>
       <aside className="meet-card meet-guide">
         <Go mode="review"/>
@@ -86,12 +90,18 @@ export default function MeetingMinutes(props: Props) {
     </div>}
     {popup === 'name' && <MeetingDialog title="회의 이름 수정" hint="지난 회의 목록에 표시할 이름이에요."
       cancel="취소" close={close} actions={<button className="mb primary" disabled={!title.trim()}>이름 저장</button>}
-      submit={() => { if (update({ event: { ...event, title: title.trim() }, confirmed: false })) close() }}>
+      submit={() => {
+        const next = title.trim()
+        if (next === event.title || update({ event: { ...event, title: next }, confirmed: false })) close()
+      }}>
       <label>회의 이름<input required value={title} onChange={e => rename(e.target.value)} maxLength={160}/></label>
     </MeetingDialog>}
     {popup === 'decision' && <MeetingDialog title="회의록 수정" hint="결정 사항을 검토하고 수정본을 저장하세요."
       cancel="취소" close={close} actions={<button className="mb primary">수정본 저장</button>}
-      submit={() => { if (update({ decision: text.trim(), reviewed: false })) close() }}>
+      submit={() => {
+        const next = text.trim()
+        if (next === decision || update({ decision: next, reviewed: false })) close()
+      }}>
       <label>결정 사항<textarea rows={4} value={text} onChange={e => edit(e.target.value)} placeholder="결정 사항을 작성하세요."/></label>
       {notes.length > 0 && <><b>발언을 선택해 결정 사항에 추가하세요.</b>
         <div className="meet-excerpts">{notes.map((note, i) =>

@@ -20,9 +20,8 @@ export function Go({ mode }: { mode: 'live' | 'review' | 'saved' }) {
   return <span className={'meet-go ' + mode}><img src={go} alt=""/></span>
 }
 
-export function MeetingHeader({ record, lab, back, children }: SessionProps & { children: ReactNode }) {
+export function MeetingHeader({ record, lab, back, review, children }: SessionProps & { review?: boolean; children: ReactNode }) {
   const live = record.stage === 'live'
-  const review = record.stage === 'review'
   return <header className="meet-bar">
     <div className="meet-info">
       <span className="meet-status">{live ? '회의 진행 중' : '회의 종료'}</span>
