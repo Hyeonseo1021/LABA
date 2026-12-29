@@ -40,5 +40,5 @@
 @media (max-width: 760px) {
   .topbar { padding: 0 16px; justify-content: flex-start; gap: 10px; }
   .topbar-right { margin-left: auto; }
-  .topbar-right span { display: none; }
+  .topbar-right > span { display: none; }
 }

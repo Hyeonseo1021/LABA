@@ -63,6 +63,8 @@
 .flow-link.subtle { color: #3d3d3d; font-weight: 500; }
 .entry-links p { font-size: 13px; }
 .entry-form .entry-error, .entry-error { font-size: 14px; line-height: 1.45; color: #a62823; }
+.password-confirmation .entry-error { margin-top: 6px; }
+.password-confirmation input[aria-invalid="true"] { border-color: #a62823; }
 .verification { display: flex; flex-direction: column; gap: 10px; padding: 15px; border-radius: 6px; border: 1px solid var(--line); background: #f9fbfd; }
 .verify-row { display: grid; grid-template-columns: minmax(0,1fr) 120px; align-items: center; gap: 10px; }
 .verify-row strong { font-size: 14px; }
@@ -121,6 +123,14 @@
   .entry-form .field-stack { gap: 12px; }
   .entry-form .entry-actions { gap: 10px; }
   .entry-form .verification { gap: 7px; padding: 12px; }
+}
+@media (max-height: 800px) {
+  .password-form { gap: 16px; }
+  .password-form .field-stack { gap: 12px; }
+  .password-form .field-stack label { gap: 6px; }
+  .password-form .field-stack input { height: 42px; }
+  .password-form .verification { gap: 6px; padding: 10px 12px; }
+  .password-form .verify-row :is(input, .entry-btn) { height: 38px; }
 }
 @media (max-width: 860px) {
   .entry { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }

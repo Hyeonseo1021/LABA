@@ -1,0 +1,20 @@
+{
+  "name": "laba-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "check": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "jose": "^6.3.1",
+    "nodemailer": "11.4.1",
+    "supabase": "3.8.0"
+  },
+  "dependencies": {
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "hono": "^4.13.28"
+  }
+}

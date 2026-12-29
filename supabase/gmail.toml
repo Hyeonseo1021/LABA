@@ -1,0 +1,29 @@
+project_id = "laba"
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+otp_length = 6
+otp_expiry = 600
+max_frequency = "1m"
+
+[auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 465
+user = "env(LABA_GMAIL_ADDRESS)"
+pass = "env(LABA_GMAIL_APP_PASSWORD)"
+admin_email = "env(LABA_GMAIL_ADDRESS)"
+sender_name = "LABA"
+
+[auth.email.template.confirmation]
+subject = "LABA 인증번호"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.magic_link]
+subject = "LABA 인증번호"
+content_path = "./supabase/templates/code.html"
+
+[auth.rate_limit]
+# LABA 인증 메일만 하루 최대 약 360통으로 제한한다.
+email_sent = 15

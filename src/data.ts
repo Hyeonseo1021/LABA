@@ -2,8 +2,29 @@ export type SourceKind = 'upload' | 'nas' | 'link'
 export type Visibility = 'participants' | 'all' | 'private'
 export type ReviewStatus = 'none' | 'requested' | 'changes' | 'approved'
 
+export interface FileVersion {
+  version: number; size: number; mimeType: string; fileName: string
+  changes?: string; createdAt: string; uploader: string
+}
+
+export interface Review {
+  id: string; version: number; reviewerId: string; reviewer: string; note?: string; due?: string
+  status: Exclude<ReviewStatus, 'none'> | 'cancelled'; response?: string; createdAt: string; answeredAt?: string
+}
+
+export interface ArchiveComment {
+  id: string; author: string; body: string; createdAt: string; authorId?: string
+  version?: number; parentId?: string; page?: number; resolved?: boolean
+}
+
 export interface ArchiveItem {
   id: string
+  studyId?: string
+  participantIds?: string[]
+  storageKey?: string
+  fileName?: string
+  mimeType?: string
+  purging?: boolean
   name: string
   source: SourceKind
   type: string
@@ -17,6 +38,9 @@ export interface ArchiveItem {
   createdAt: string
   updatedAt: string
   deletedAt?: string
+  deletedBy?: string
+  expiresAt?: string
+  expired?: boolean
   visibility: Visibility
   aiSearch: boolean
   aiAudience: Visibility
@@ -27,7 +51,9 @@ export interface ArchiveItem {
   reviewerId?: string
   reviewDue?: string
   reviewNote?: string
-  comments: { id: string; author: string; body: string; createdAt: string }[]
+  comments: ArchiveComment[]
+  versions?: FileVersion[]
+  reviews?: Review[]
   version: number
 }
 
@@ -35,6 +61,7 @@ export interface Project {
   year: number
   project: string
   research: string[]
+  studyIds?: string[]
 }
 
 export interface Meeting {
@@ -51,6 +78,7 @@ export interface Meeting {
   guests?: string[]
   followUpFor?: string
   reminder?: number
+  studyId?: string
   research?: string
   memo?: string
 }
