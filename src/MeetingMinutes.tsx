@@ -5,7 +5,7 @@ import type { SessionProps } from './MeetingUI'
 import { Details, Go, MeetingDialog, MeetingForm, MeetingHeader, TaskForm, TaskInfo, Transcript } from './MeetingUI'
 
 type Props = SessionProps & { meetings: Meeting[]; book: (event: Meeting) => boolean }
-type Popup = 'decision' | 'name' | 'task' | 'transcript' | 'book' | 'booked'
+type Popup = 'decision' | 'name' | 'task' | 'transcript' | 'book' | 'booked' | 'finish'
 
 export default function MeetingMinutes(props: Props) {
   const { record, update, lab, userId, meetings, book, back } = props
@@ -20,7 +20,9 @@ export default function MeetingMinutes(props: Props) {
   const schedule = () => show(booked ? 'booked' : 'book')
   const changeDecision = () => { edit(decision); show('decision') }
   function showMinutes() {
-    if (record.stage === 'saved' || update({ stage: 'saved' })) setChecklistOpen(false)
+    if (record.stage === 'review' && !update({ stage: 'saved' })) return
+    setChecklistOpen(false)
+    close()
   }
 
   return <>
@@ -112,7 +114,12 @@ export default function MeetingMinutes(props: Props) {
     {popup === 'task' && <TaskForm task={task} lab={lab} close={close} commit={task => { if (update({ task })) close() }}/>}
     {popup === 'transcript' && <MeetingDialog title="대화 기록" hint={event.title} close={close}><Transcript notes={notes}/></MeetingDialog>}
     {popup === 'book' && <MeetingForm lab={lab} userId={userId} initial={draft ?? newDraft(record, userId)} mode="book"
-      commit={event => { if (book(event)) show('booked') }} close={close}/>}
+      commit={event => { if (book(event)) show(record.stage === 'review' ? 'finish' : 'booked') }} close={close}/>}
+    {popup === 'finish' && booked && <MeetingDialog title="다음 회의를 예약했어요." hint="현재 회의록을 완료할까요?"
+      cancel="검토 계속하기" close={close}
+      actions={<button className="mb primary" type="button" onClick={showMinutes}>회의록 완료</button>}>
+      <Details event={booked} lab={lab}/>
+    </MeetingDialog>}
     {popup === 'booked' && booked && <MeetingDialog title="예약한 다음 회의" close={close}
       actions={<button className="mb primary" type="button" onClick={back}>회의 일정으로</button>}>
       <Details event={booked} lab={lab}/>

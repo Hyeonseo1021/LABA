@@ -36,6 +36,8 @@ const meeting = {
 }
 const key = minutesKey(lab.id)
 const record = () => JSON.parse(localStorage.getItem(key))[0]
+const calendarKey = 'laba.meetings.v1.' + lab.id
+const calendar = () => JSON.parse(localStorage.getItem(calendarKey))
 const find = selector => {
   const element = document.querySelector(selector)
   assert.ok(element, selector)
@@ -54,17 +56,27 @@ const fill = async (selector, value) => {
   })
 }
 const openHistory = async () => act(() => find('.meet-history button').click())
+const dialog = () => find('dialog[open]:last-of-type')
+const failNextWrite = t => t.mock.method(window.Storage.prototype, 'setItem', () => {
+  throw new Error('Storage full')
+}, { times: 1 })
 
 async function openMinutes(t, changes = {}) {
   const original = {
     ...startRecord(meeting), stage: 'saved', decision: '결과 비교', reviewed: true, confirmed: true, ...changes,
   }
   localStorage.setItem(key, JSON.stringify([original]))
+  localStorage.setItem(calendarKey, JSON.stringify([meeting]))
   const root = createRoot(find('#root'))
   t.after(async () => { await act(() => root.unmount()) })
-  await act(() => root.render(createElement(Meetings, {
-    lab, meetings: [meeting], userId: 'a', now: asDate(meeting.day), projects: [], items: [],
-  })))
+  const render = () => root.render(createElement(Meetings, {
+    lab, meetings: calendar(), userId: 'a', now: asDate(meeting.day), projects: [], items: [],
+    save(next) {
+      localStorage.setItem(calendarKey, JSON.stringify(next))
+      render()
+    },
+  }))
+  await act(render)
   await openHistory()
   return original
 }
@@ -104,4 +116,83 @@ test('only a changed field resets its own confirmation', async t => {
   assert.equal(record().reviewed, false)
   assert.equal(record().decision, '새 결정')
   assert.equal(record().event.title, '새 이름')
+})
+
+test('finishing after booking saves the minutes, not a second appointment', async t => {
+  await openMinutes(t, { stage: 'review' })
+  await click('일정 확인 · 예약')
+  await click('일정에 추가')
+  assert.equal(record().stage, 'review')
+  assert.equal(calendar().length, 2)
+  assert.equal(calendar()[1].followUpFor, record().id)
+  await click('회의록 완료', dialog())
+  assert.equal(record().stage, 'saved')
+  assert.ok(find('.meet-minutes'))
+  assert.equal(document.querySelector('dialog'), null)
+  await click('예약 내역 보기')
+  assert.doesNotMatch(dialog().textContent, /회의록 완료|검토 계속하기/)
+  await click('회의 일정으로', dialog())
+  assert.equal(find('.meet-history small').textContent, '12월 29일')
+  assert.equal(calendar().length, 2)
+})
+
+test('continuing review keeps the booking and reopening its details does not ask again', async t => {
+  const original = await openMinutes(t, { stage: 'review' })
+  await click('일정 확인 · 예약')
+  await click('일정에 추가')
+  await click('검토 계속하기', dialog())
+  assert.equal(document.querySelector('dialog'), null)
+  assert.match(find('.meet-checklist').textContent, /예약 완료/)
+  await click('회의 일정으로')
+  assert.equal(find('.meet-history small').textContent, '마무리 중')
+  await openHistory()
+  await click('예약 내역 보기')
+  assert.doesNotMatch(dialog().textContent, /회의록 완료|검토 계속하기/)
+  assert.deepEqual(record(), original)
+  assert.equal(calendar().length, 2)
+})
+
+test('dismissing the confirmation keeps a first review open', async t => {
+  await openMinutes(t, { stage: 'review' })
+  await click('일정 확인 · 예약')
+  await click('일정에 추가')
+  await act(() => { dialog().dispatchEvent(new window.Event('cancel', { cancelable: true })) })
+  assert.equal(document.querySelector('dialog'), null)
+  assert.equal(record().stage, 'review')
+  assert.match(find('.meet-checklist').textContent, /예약 완료/)
+})
+
+test('booking from a reopened checklist never asks to finish saved minutes again', async t => {
+  const original = await openMinutes(t)
+  await click('마무리 체크리스트')
+  await click('일정 확인 · 예약')
+  await click('일정에 추가')
+  assert.doesNotMatch(dialog().textContent, /회의록 완료|검토 계속하기/)
+  await click('회의 일정으로', dialog())
+  assert.deepEqual(record(), original)
+  assert.equal(calendar().length, 2)
+})
+
+test('a failed booking keeps the form, and retrying a failed completion only saves minutes', async t => {
+  await openMinutes(t, { stage: 'review' })
+  await click('일정 확인 · 예약')
+  await fill('dialog input[name=title]', '실험 결과 확인')
+  failNextWrite(t)
+  await click('일정에 추가')
+  assert.match(dialog().textContent, /일정을 저장하지 못했습니다/)
+  assert.deepEqual(calendar(), [meeting])
+  await click('닫기', dialog().querySelector('footer'))
+  assert.equal(find('dialog input[name=title]').value, '실험 결과 확인')
+  await click('일정에 추가')
+  const booked = calendar()
+  assert.equal(booked.length, 2)
+  assert.equal(booked[1].title, '실험 결과 확인')
+  failNextWrite(t)
+  await click('회의록 완료', dialog())
+  assert.match(dialog().textContent, /회의록을 저장하지 못했습니다/)
+  assert.equal(record().stage, 'review')
+  await click('닫기', dialog().querySelector('footer'))
+  await click('회의록 완료', dialog())
+  assert.equal(record().stage, 'saved')
+  assert.deepEqual(calendar(), booked)
 })
