@@ -16,6 +16,8 @@ export default function MeetingMinutes(props: Props) {
   const [checklistOpen, setChecklistOpen] = useState(false)
   const review = record.stage === 'review' || checklistOpen
   const booked = meetings.find(m => m.followUpFor === record.id)
+  const nextMeeting = booked ?? draft
+  const nextStatus = booked ? '예약 완료' : deferred ? '보류 중' : draft ? '초안' : undefined
   const close = () => show(undefined)
   const schedule = () => show(booked ? 'booked' : 'book')
   const changeDecision = () => { edit(decision); show('decision') }
@@ -48,8 +50,8 @@ export default function MeetingMinutes(props: Props) {
           </div>
         </article>
         <article className="meet-card">
-          <header><h3>다음 회의 일정</h3><b>{booked ? '예약 완료' : deferred ? '다음에 정하기' : '미확인'}</b></header>
-          <p>{booked ? when(booked) + ' · ' + booked.title : draft ? '초안 · ' + when(draft) : '아직 정해진 다음 일정이 없어요.'}</p>
+          <header><h3>다음 회의 일정</h3><b>{nextStatus ?? '미확인'}</b></header>
+          <p>{nextMeeting ? when(nextMeeting) + ' · ' + nextMeeting.title : deferred ? '일시 미정' : '아직 정해진 다음 일정이 없어요.'}</p>
           <div className="meet-actions">
             <button className="mb" onClick={schedule}>{booked ? '예약 내역 보기' : '일정 확인 · 예약'}</button>
             {!booked && <button className="mb" aria-pressed={!!deferred} onClick={() => update({ deferred: !deferred })}>{deferred ? '보류 취소' : '다음에 정하기'}</button>}
@@ -84,8 +86,13 @@ export default function MeetingMinutes(props: Props) {
       </section>
       <aside className="meet-card meet-next">
         <header><h2>다음 회의</h2><Go mode="saved"/></header>
-        <h2>{booked ? booked.title : <>후속 업무를 이어 논의할<br/>일정을 잡으세요.</>}</h2>
-        <p>{booked ? when(booked) : <>현재 회의의 참여자를 불러와<br/>다음 일정을 만들 수 있어요.</>}</p>
+        {nextStatus ? <>
+          <h2>{nextMeeting?.title ?? '일정이 정해지면 예약하세요.'}</h2>
+          <p><b>{nextStatus}</b> · {nextMeeting ? when(nextMeeting) : '일시 미정'}</p>
+        </> : <>
+          <h2>후속 업무를 이어 논의할<br/>일정을 잡으세요.</h2>
+          <p>현재 회의의 참여자를 불러와<br/>다음 일정을 만들 수 있어요.</p>
+        </>}
         <div><b>이어갈 안건</b><h3>{task && !task.done ? task.title : '남은 후속 업무가 없어요.'}</h3></div>
         <button className="mb primary" onClick={schedule}>{booked ? '예약 내역 보기' : '다음 회의 예약'}</button>
       </aside>
