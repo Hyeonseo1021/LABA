@@ -37,8 +37,8 @@ export default function TodoPanel({ labId, userId, today }: { labId: string; use
   const [sort, setSort] = useState<Sort>('priority')
   const [editing, setEditing] = useState<Task>()
 
-  if (tasks.failed) return <p className="home-panel card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
-  if (!tasks.ready) return <p className="home-panel card" role="status">불러오는 중…</p>
+  if (tasks.failed) return <p className="home-status card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
+  if (!tasks.ready) return <p className="home-status card" role="status">불러오는 중…</p>
 
   const daily = tasks.items.filter(task => task.day === day)
   const done = daily.filter(task => task.done).length

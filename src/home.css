@@ -14,7 +14,7 @@
   min-height: 0;
   font-size: 12px;
 }
-.home-dashboard :where(button:not(.button,.flow-link,.panel-link)) {
+.home-dashboard :where(button:not(.button,.flow-link)) {
   border: none;
   padding: 0;
   background: transparent;
@@ -25,14 +25,26 @@
 .home-tabs { display: flex; height: 100%; gap: 52px; overflow-x: auto; }
 .home-dashboard .home-tabs button { min-width: 32px; font-size: 14px; white-space: nowrap; color: var(--muted); border-bottom: 2px solid transparent; }
 .home-dashboard .home-tabs button[aria-selected=true] { color: #222; font-weight: 700; border-bottom-color: #222; }
-.calendar-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 22px 28px 28px; }
+/* 네 탭이 같이 쓰는 여백·제목·카드·버튼·필터. 탭마다 따로 정하지 않는다. */
+.calendar-tab, .notice-page, .research-page, .member-page { padding: 22px 28px 28px; }
+:where(.home-dashboard) h1 { margin: 0; font-size: 22px; line-height: 36px; }
+.home-dashboard .card { border-radius: 14px; border-color: var(--home-line); box-shadow: 0 2px 6px #0f17290a; }
+.home-dashboard .button { min-height: 36px; }
+.home-dashboard :is(.home-filters button, .notice-chips button, .research-tools button, .member-ranks button) {
+  border: 1px solid var(--home-line); border-radius: 6px; background: white; color: #555;
+}
+.home-dashboard :is(.home-filters button, .notice-chips button, .research-tools button, .member-ranks button, .month-popup button)[aria-pressed=true] {
+  background: #333; border-color: #333; color: white; font-weight: 700;
+}
+.home-status { margin: 22px 28px; padding: 20px; }
+.calendar-tab { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.calendar-head h1 { margin: 0; font-size: 22px; line-height: 36px; white-space: nowrap; }
+.calendar-head h1 { white-space: nowrap; }
 .view-switch { display: flex; gap: 8px; }
 .home-dashboard .view-switch button { min-width: 108px; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--home-line); background: white; color: #444; white-space: nowrap; }
 .home-dashboard .view-switch button[aria-pressed=true] { background: #333; border-color: #333; color: white; font-weight: 700; }
 .stat-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 20px; }
-.stat-card { display: flex; align-items: center; gap: 12px; height: 91px; padding: 0 18px; border-color: var(--home-line); box-shadow: 0 2px 6px #0f17290a; white-space: nowrap; overflow: hidden; }
+.stat-card { display: flex; align-items: center; gap: 12px; height: 91px; padding: 0 18px; white-space: nowrap; overflow: hidden; }
 .stat-card > div { min-width: 0; }
 .stat-card > div > span { display: block; color: #555; }
 .stat-card p { display: flex; flex-wrap: wrap; align-items: baseline; margin: 2px 0 0; column-gap: 5px; }
@@ -43,18 +55,10 @@
 .stat-icon[data-icon=alert] { background: #fdeceb; color: #b3261e; }
 .stat-change { margin-left: 10px; font-size: 11px; color: #333; }
 .stat-change[data-trend=down] { color: #b3261e; }
-.home-panel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px; font-size: 14px; border-color: var(--home-line); }
-.home-dashboard > .home-panel { margin: 22px 28px 28px; }
-.home-panel > * { flex: none; }
-.home-panel > p { margin: 0; }
-.home-panel > .button { align-self: flex-start; }
 .home-columns { display: grid; grid-template-columns: minmax(0,1fr) clamp(258px, 28.32%, 370px); gap: 20px; flex: 1; min-height: 0; }
 .home-calendar, .home-agenda {
   min-height: 0;
   min-width: 0;
-  border-radius: 14px;
-  border-color: var(--home-line);
-  box-shadow: 0 2px 6px #0f17290a;
   display: flex;
   flex-direction: column;
   padding: 17px 16px 18px;
@@ -70,11 +74,8 @@
 .home-filters, .calendar-key, .calendar-key span, .month-steps, .year-steps, .range-switch { display: flex; align-items: center; }
 .home-filters { gap: 12px; }
 .home-filters button { min-width: 44px; height: 28px; border-radius: 6px; white-space: nowrap; }
-.home-dashboard .home-filters button { padding: 0 10px; background: #f7f7f8; color: #444; }
+.home-dashboard .home-filters button { padding: 0 10px; }
 .home-filters button:first-child { min-width: 58px; }
-.home-dashboard .home-filters button[aria-pressed=true], .home-dashboard .month-popup button[aria-pressed=true] {
-  background: #333; color: #fff;
-}
 [data-kind="개인"] { --event-color: #dbeafe; }
 [data-kind="세미나"] { --event-color: #fef3c7; }
 [data-kind="미팅"] { --event-color: #d1eadb; }
@@ -136,7 +137,7 @@
   .day-event + .day-event { display: none; }
 }
 .home-agenda { padding: 20px 20px 14px; gap: 18px; }
-.home-agenda h2 { font-size: 18px; line-height: 27px; }
+.home-agenda h2 { font-size: 16px; line-height: 27px; }
 .home-agenda header { align-items: flex-start; }
 .home-agenda header small { color: var(--muted); font-size: 11px; }
 .agenda-views { display: flex; gap: 4px; }
@@ -160,9 +161,7 @@
 
 .home-dashboard .laba-dialog { font-size: 14px; }
 .home-dashboard .dialog-body p { margin: 0; }
-.summary-line, .schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
-.summary-line strong { flex: 1; min-width: 0; }
-.summary-line .field { flex: 1; }
+.schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
 .home-dashboard .laba-dialog:has(.schedule-editor) { width: min(616px, 94vw); max-height: calc(100dvh - 20px); border-radius: 16px; }
 .home-dashboard .dialog-body:has(.schedule-editor) { padding: 24px 28px 14px; gap: 2px; }
 .home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading h2 { font-size: 21px; line-height: 30px; }
@@ -211,7 +210,6 @@
 
 /* 오늘 TO-DO (피그마 1-2) */
 .todo-layout { display: grid; grid-template-columns: minmax(0,1fr) clamp(258px, 28.32%, 370px); gap: 20px; flex: 1; min-height: 0; }
-.todo-layout .card { border-radius: 14px; border-color: var(--home-line); box-shadow: 0 2px 6px #0f17290a; }
 .todo-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 20px; gap: 14px; }
 .todo-main > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .todo-main h2, .todo-side h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
@@ -291,8 +289,9 @@
 @container home (max-width: 1060px) {
   .home-tabbar { padding: 0 18px; }
   .home-tabs { gap: 34px; }
-  .calendar-tab { padding: 16px; gap: 14px; }
-  .home-dashboard > .home-panel { margin: 16px; }
+  .calendar-tab, .notice-page, .research-page, .member-page { padding: 16px; }
+  .calendar-tab { gap: 14px; }
+  .home-status { margin: 16px; }
   .stat-grid, .home-columns, .todo-layout { gap: 14px; }
   .stat-card { padding: 0 12px; gap: 10px; }
   .stat-change { margin-left: 2px; }
@@ -303,8 +302,9 @@
   .home-filters { gap: 6px; }
 }
 @container home (max-width: 850px) {
-  .calendar-tab { padding: 12px; gap: 10px; }
-  .home-dashboard > .home-panel { margin: 12px; }
+  .calendar-tab, .notice-page, .research-page, .member-page { padding: 12px; }
+  .calendar-tab { gap: 10px; }
+  .home-status { margin: 12px; }
   .stat-grid, .home-columns, .todo-layout { gap: 10px; }
   .todo-layout { grid-template-columns: minmax(0,1fr) 224px; }
   .todo-main, .todo-side > section { padding: 11px; }
@@ -319,7 +319,7 @@
   .stat-change { width: 100%; margin: 0; font-size: 10px; }
   .home-columns { grid-template-columns: minmax(0,1fr) 224px; }
   .home-calendar, .home-agenda { padding: 11px; }
-  .home-agenda h2 { font-size: 16px; }
+  .home-agenda h2 { font-size: 14px; }
   .calendar-key { display: none; }
   .calendar-tools { margin-block: 8px 4px; }
   .home-dashboard .month-steps .month-label { font-size: 15px; }
@@ -350,8 +350,12 @@
 }
 @media (max-height: 805px) {
   .home-tabbar { height: 42px; }
-  .calendar-tab { gap: 12px; padding-block: 12px 14px; }
-  .calendar-head h1 { font-size: 19px; line-height: 30px; }
+  .calendar-tab, .notice-page, .research-page, .member-page { padding-block: 12px 14px; }
+  .calendar-tab, .research-page, .member-page { gap: 12px; }
+  .notice-page h1 { margin-bottom: 12px; }
+  .home-dashboard h1 { font-size: 19px; line-height: 30px; }
+  .home-dashboard .button { min-height: 30px; padding-block: 4px; }
+  .member-head { min-height: 30px; }
   .home-dashboard .view-switch button { height: 30px; }
   .stat-card { height: 72px; }
   .stat-card strong { font-size: 23px; line-height: 28px; }
@@ -368,8 +372,12 @@
   .todo-list { flex: none; overflow: visible; margin-top: 0; }
   .todo-list li { padding: 6px 0; }
   .home-tabbar { height: 34px; }
-  .calendar-tab { gap: 7px; padding-block: 7px; }
-  .calendar-head h1 { font-size: 16px; line-height: 24px; }
+  .calendar-tab, .notice-page, .research-page, .member-page { padding-block: 7px; }
+  .calendar-tab { gap: 7px; }
+  .research-page, .member-page { gap: 10px; }
+  .home-dashboard h1 { font-size: 16px; line-height: 24px; }
+  .home-dashboard .button { min-height: 26px; }
+  .member-head { min-height: 26px; }
   .home-dashboard .view-switch button { height: 24px; }
   .stat-card { height: 40px; }
   .stat-icon, .stat-change { display: none; }

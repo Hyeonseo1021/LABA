@@ -1,16 +1,13 @@
 /* 진행중인 연구 탭 (피그마 3-1) */
-.research-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 22px 28px 28px; }
+.research-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
 .research-page > * { flex: none; }
-.research-page h1 { margin: 0; font-size: 22px; line-height: 30px; }
-.research-page .card { border-radius: 14px; border-color: var(--home-line); box-shadow: 0 2px 6px #0f17290a; }
 .research-page .stat-icon[data-icon=alert] { color: #8a5a00; }
 .research-page .stat-change[data-warn=true] { color: #8a5a00; }
 
 .research-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.home-dashboard .research-tools button { min-width: 94px; height: 34px; padding: 0 10px; border: 1px solid var(--home-line); border-radius: 6px; background: white; text-align: left; color: #555; }
-.home-dashboard .research-tools button[aria-pressed=true] { background: #333; border-color: #333; color: white; font-weight: 700; }
+.home-dashboard .research-tools button { min-width: 72px; height: 28px; padding: 0 10px; }
 .research-tools small { margin-left: auto; color: var(--muted); font-size: 11px; }
-.research-tools select { width: 155px; height: 34px; margin-left: auto; padding: 0 10px; border: 1px solid #ddd; border-radius: 8px; background: white; }
+.research-tools select { width: 155px; height: 32px; margin-left: auto; padding: 0 10px; border: 1px solid #ddd; border-radius: 8px; background: white; }
 .research-tools small + select { margin-left: 70px; }
 
 .research-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
@@ -51,13 +48,12 @@
 .research-editor footer { display: flex; justify-content: flex-end; gap: 8px; }
 
 @container home (max-width: 1060px) {
-  .research-page { padding: 16px; gap: 14px; }
+  .research-page { gap: 14px; }
   .research-grid { gap: 14px; }
   .research-card { padding-inline: 14px; }
   .research-tools small + select { margin-left: 0; }
 }
 @container home (max-width: 850px) {
-  .research-page { padding: 12px; }
   .research-page .stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .research-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .research-tools { gap: 6px; }
@@ -68,7 +64,4 @@
 @container home (max-width: 650px) {
   .research-grid { grid-template-columns: minmax(0,1fr); }
   .research-editor fieldset { grid-template-columns: 1fr; }
-}
-@media (max-height: 670px) {
-  .research-page { gap: 10px; padding-block: 10px; }
 }

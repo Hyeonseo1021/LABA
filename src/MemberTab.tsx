@@ -29,8 +29,8 @@ export default function MemberTab({ lab, member, meetings, projects, now, save: 
   const [dialog, setDialog] = useState<'edit' | 'remove'>()
   const file = useRef<HTMLInputElement>(null)
 
-  if (profiles.failed) return <p className="home-panel card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
-  if (!profiles.ready) return <p className="home-panel card" role="status">불러오는 중…</p>
+  if (profiles.failed) return <p className="home-status card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
+  if (!profiles.ready) return <p className="home-status card" role="status">불러오는 중…</p>
 
   const profileOf = (id: string) => profiles.items.find(item => item.id === id)
   const order = (person: Member) => { const at = ranks.indexOf(rankOf(person.position) as Rank); return at < 0 ? ranks.length : at }

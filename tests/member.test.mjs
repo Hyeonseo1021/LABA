@@ -38,25 +38,32 @@ test('public events hide private ones and other people', () => {
   assert.deepEqual(publicEvents(list, 'a').map(item => item.id), ['1', '3'])
 })
 
-test('free slots skip busy hours of anyone taking part', () => {
+test('free slots take the first free hour of each day', () => {
   const monday = new Date('2026-12-28T08:00:00')
   const list = [
-    event({ endTime: '10:30' }), // 09:00–10:30
+    event({ endTime: '10:30' }), // 월 09:00–10:30
     event({ ownerId: 'b', time: '11:00' }), // 종료 시간이 없으면 11:00–12:00
-    event({ kind: '세미나', ownerId: 'z', time: '13:00', endTime: '14:00' }),
-    event({ kind: '개인', time: '12:00' }),
-    event({ ownerId: 'z', time: '12:00' }), // 관련 없는 사람의 회의
+    event({ kind: '세미나', ownerId: 'z', day: '2026-12-29', time: '09:00', endTime: '11:00' }),
+    event({ kind: '개인', day: '2026-12-30' }),
+    event({ ownerId: 'z', day: '2026-12-30' }), // 관련 없는 사람의 회의
   ]
-  assert.deepEqual(times(freeSlots(list, ['a', 'b'], monday)), ['12-28 12:00', '12-28 14:00', '12-28 15:00'])
+  assert.deepEqual(times(freeSlots(list, ['a', 'b'], monday)), ['12-28 12:00', '12-29 11:00', '12-30 09:00'])
   assert.deepEqual(times(freeSlots(list, ['a'], monday, 1)), ['12-28 11:00'])
 })
 
 test('free slots stay in the weekdays still left this week', () => {
-  // 목요일 16:30: 오늘 17시 하나와 새해 1월 1일
-  assert.deepEqual(times(freeSlots([], ['a'], new Date('2026-12-31T16:30:00'))), ['12-31 17:00', '01-01 09:00', '01-01 10:00'])
+  // 목요일 16:30: 오늘 17시 하나뿐. 1월 1일은 신정이다.
+  assert.deepEqual(times(freeSlots([], ['a'], new Date('2026-12-31T16:30:00'))), ['12-31 17:00'])
   assert.deepEqual(freeSlots([], ['a'], new Date('2027-01-02T08:00:00')), [])
   assert.equal(freeSlots([], ['a'], new Date('2027-01-03T08:00:00'))[0].day, '2027-01-04')
-  // 매주 반복 회의도 뺀다.
+  // 매주 반복 회의가 하루를 다 채우면 그날은 빠진다.
   const weekly = event({ day: '2026-12-21', repeat: 'weekly', endTime: '18:00' })
   assert.equal(freeSlots([weekly], ['a'], new Date('2026-12-28T08:00:00'))[0].day, '2026-12-29')
+})
+
+test('free slots skip Korean holidays', () => {
+  const days = (now) => freeSlots([], ['a'], new Date(now + 'T08:00:00')).map(slot => slot.day)
+  assert.deepEqual(days('2027-02-08'), ['2027-02-10', '2027-02-11', '2027-02-12']) // 설 연휴와 대체공휴일
+  assert.deepEqual(days('2027-09-13'), ['2027-09-13', '2027-09-17']) // 추석 연휴
+  assert.deepEqual(days('2026-09-21'), ['2026-09-21', '2026-09-22', '2026-09-23'])
 })

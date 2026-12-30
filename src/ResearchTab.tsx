@@ -39,8 +39,8 @@ export default function ResearchTab({ lab, member, projects, today, openArchive 
     })()
   }, [projects, progress.items])
 
-  if (progress.failed) return <p className="home-panel card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
-  if (!progress.ready) return <p className="home-panel card" role="status">불러오는 중…</p>
+  if (progress.failed) return <p className="home-status card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
+  if (!progress.ready) return <p className="home-status card" role="status">불러오는 중…</p>
 
   const summary = researchSummary(studies, today)
   const shown = sortStudies(studies.filter(study => filter === '전체' || statusOf(study.row, today) === filter), sort)

@@ -1,6 +1,7 @@
 // 멤버 화면의 계산. 화면 코드 없이 이 파일만 테스트할 수 있다.
 import type { Meeting } from './data'
 import type { Notice, Task } from './dashboardStore.ts'
+import { holidays } from './holidays.ts'
 import { dayKey, eventsFor, onDay } from './schedule.ts'
 
 export const ranks = ['교수', '박사', '석사', '학부연구생'] as const
@@ -39,22 +40,24 @@ export const publicEvents = (meetings: Meeting[], userId: string) =>
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 const clock = (hour: number) => String(hour).padStart(2, '0') + ':00'
 
-// 이번 주 평일 9~18시에서 비어 있는 1시간을 빠른 것부터 고른다.
+// 이번 주 평일 9~18시에서 하루에 하나씩, 그날 가장 빠른 빈 1시간을 고른다. 공휴일은 건너뛴다.
 // 랩 일정은 연구실 전체 일정으로 보고, 회의는 people 중 한 명이라도 관련되면 겹친 것으로 본다.
 export function freeSlots(meetings: Meeting[], people: string[], now: Date, count = 3) {
   const busy = meetings.filter(item => item.kind === '세미나' || item.kind === '미팅' && people.some(id => involves(item, id)))
   const slots: { day: string; time: string; endTime: string }[] = []
   for (let weekday = 1; weekday <= 5 && slots.length < count; weekday++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + weekday, 12)
+    if (holidays[dayKey(date)]) continue
     const taken = eventsFor(busy, date).filter(item => item.time).map(item => {
       const start = minutes(item.time)
       const end = item.endTime ? minutes(item.endTime) : 0
       return [start, end > start ? end : start + 60] // 종료 시간이 없으면 1시간으로 본다.
     })
-    for (let hour = 9; hour < 18 && slots.length < count; hour++) {
+    for (let hour = 9; hour < 18; hour++) {
       const past = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour) <= now
-      if (!past && !taken.some(([start, end]) => start < (hour + 1) * 60 && end > hour * 60))
-        slots.push({ day: dayKey(date), time: clock(hour), endTime: clock(hour + 1) })
+      if (past || taken.some(([start, end]) => start < (hour + 1) * 60 && end > hour * 60)) continue
+      slots.push({ day: dayKey(date), time: clock(hour), endTime: clock(hour + 1) })
+      break
     }
   }
   return slots

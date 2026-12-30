@@ -56,8 +56,8 @@ export default function NoticeTab({ lab, member, now, meetings, saveMeetings, in
     if (unseen) void notices.put({ ...unseen, read: [...unseen.read, member.userId] })
   }, [unseen?.id])
 
-  if (notices.failed) return <p className="home-panel card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
-  if (!notices.ready) return <p className="home-panel card" role="status">불러오는 중…</p>
+  if (notices.failed) return <p className="home-status card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
+  if (!notices.ready) return <p className="home-status card" role="status">불러오는 중…</p>
 
   // 일정 저장에 실패해도 화면이 멈추지 않게 한다.
   function store(next: Meeting[]) {
