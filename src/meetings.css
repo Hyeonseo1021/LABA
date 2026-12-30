@@ -56,6 +56,8 @@
 .meet-info p, .meet-plan > p, .meet-minutes > p { color: var(--muted); }
 .meet-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .meet-bar .meet-actions { flex-shrink: 0; max-width: 100%; }
+.meet-bar:has(.minutes-export-error) { flex-wrap: wrap; }
+.minutes-export-error { flex-basis: 100%; color: #a22f27; font-size: 13px; }
 .meet-grid { display: grid; flex: 1; min-height: 0; gap: var(--gap); grid-template-rows: minmax(0,1fr); }
 .meet-grid.agenda { grid-template-columns: minmax(0,736fr) minmax(300px,386fr); }
 .meet-card { background: white; border: var(--edge); border-radius: 14px; min-width: 0; min-height: 0; padding: var(--pad); }

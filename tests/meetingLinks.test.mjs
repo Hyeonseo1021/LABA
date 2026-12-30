@@ -47,3 +47,34 @@ test('후속 회의록을 작성 중이면 이전 기록에서 진행 중 회의
   await click('닫기', dialog().querySelector('footer'))
   assert.equal(find('.meet-note-form textarea').value, '입력 중')
 })
+
+test('PDF 저장은 현재 회의의 내용을 전달하고 완료 후 출력용 문서를 제거한다', async t => {
+  await openMinutes(t, {}, {}, [linked])
+  let copied
+  window.labaMinutes = { savePdf: async name => {
+    copied = { name, text: find('body > .minutes-document').textContent }
+    return 'saved'
+  } }
+  t.after(() => { delete window.labaMinutes })
+  await click('PDF 내보내기')
+  assert.match(copied.name, /주간 세미나/)
+  assert.match(copied.text, /결과 비교/)
+  assert.match(copied.text, /다음 연구 회의/)
+  assert.doesNotMatch(copied.text, /2차 실험 준비/)
+  assert.equal(document.querySelector('.minutes-document'), null)
+})
+
+test('PDF 저장 취소는 오류로 표시하지 않고 실패할 때는 다시 시도할 수 있다', async t => {
+  await openMinutes(t)
+  window.labaMinutes = { savePdf: async () => 'cancelled' }
+  t.after(() => { delete window.labaMinutes })
+  await click('PDF 내보내기')
+  assert.equal(document.querySelector('[role=alert]'), null)
+  window.labaMinutes.savePdf = async () => { throw Error('no write') }
+  await click('PDF 내보내기')
+  assert.ok(find('[role=alert]'))
+  assert.equal(document.querySelector('.minutes-document'), null)
+  window.labaMinutes.savePdf = async () => 'saved'
+  await click('PDF 내보내기')
+  assert.equal(document.querySelector('[role=alert]'), null)
+})

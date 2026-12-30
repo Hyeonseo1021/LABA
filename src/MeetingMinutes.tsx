@@ -7,6 +7,7 @@ import type { MeetingResources } from './MeetingSetup'
 import { Details, Go, MeetingDialog, MeetingForm, MeetingHeader, Transcript } from './MeetingUI'
 import { MeetingTasks } from './MeetingTasks'
 import { taskDirectory } from './taskFilters'
+import { MinutesExport } from './MinutesExport'
 
 type Props = SessionProps & MeetingResources & {
   readonly meetings: readonly Meeting[]
@@ -48,6 +49,7 @@ export default function MeetingMinutes(props: Props) {
 
   return <>
     <MeetingHeader {...props} review={review}>
+      {!review && <MinutesExport record={record} lab={lab} previous={previous?.event} next={nextMeeting} nextStatus={nextStatus}/>}
       {!review && <button className="mb" onClick={() => setChecklistOpen(true)}>마무리 체크리스트</button>}
     </MeetingHeader>
     {review ? <div className="meet-grid review">
