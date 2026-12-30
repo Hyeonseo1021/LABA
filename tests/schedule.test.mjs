@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dayKey, eventsFor, monthCells, onDay, reminderList, shiftMonth, visibleEvents } from '../src/schedule.ts'
+import { dayKey, dueSoon, eventsFor, monthCells, monthStats, onDay, reminderList, shiftMonth, visibleEvents } from '../src/schedule.ts'
 
 const date = text => new Date(text + 'T12:00:00')
 const lab = { id: 'a', ownerId: 'u', title: '회의', kind: '미팅', day: '2026-10-10', time: '16:00' }
@@ -41,4 +41,21 @@ test('reminders are shown only to their author during the lead time including ac
   assert.deepEqual(reminderList(events,'another',now), [])
   assert.deepEqual(reminderList(events,'u',date('2026-10-09')), [])
   assert.deepEqual(reminderList(events,'u',date(lab.day)), [])
+})
+test('dashboard numbers count each repeat and compare with the previous month', () => {
+  const events = [
+    { ...lab, id: 'weekly', day: '2026-11-05', repeat: 'weekly' },
+    { ...lab, id: 'talk', kind: '세미나', day: '2026-12-10' },
+  ]
+  // 2026-12-31(목): 12월 목요일은 5번, 11월은 4번
+  assert.deepEqual(monthStats(events, date('2026-12-31')), {
+    month: { value: 6, change: 2 },
+    meetings: { value: 1, change: 0 },
+    seminars: { value: 1, change: 1 },
+  })
+  const rows = [
+    { percent: 50, due: '2026-12-31' }, { percent: 0, due: '2027-01-07' },
+    { percent: 0, due: '2027-01-08' }, { percent: 100, due: '2027-01-02' }, { percent: 0, due: '' },
+  ]
+  assert.equal(dueSoon(rows, date('2026-12-31')), 2)
 })
