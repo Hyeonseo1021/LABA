@@ -17,7 +17,13 @@ export type Task = {
   priority?: '높음' | '보통' | '낮음'; time?: string
 }
 export type Comment = { id: string; noticeId: string; authorId: string; author: string; body: string; createdAt: string }
-export type Progress = { id: string; percent: number; due: string }
+// percent는 기술 진척도다. 예전 기록의 진행률이 그대로 이어진다. 나머지 새 항목은 예전 기록에는 없다.
+export type Progress = {
+  id: string; percent: number; due: string
+  start?: string; budget?: number // 예산 집행률(%)
+  status?: '진행중' | '검토중' | '지연'; type?: '국책' | '산학' | '개인'
+  ownerId?: string; updatedAt?: string
+}
 
 // 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.
 export type List<T> = {

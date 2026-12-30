@@ -6,7 +6,8 @@ import { useList } from './useList'
 
 type Props = { labId: string; meetings: Meeting[]; projects: Project[]; now: Date }
 
-const icons = {
+export const statIcons = {
+  columns: <path d="M4 4h16v16H4zM8.5 7v10M12 7v10M15.5 7v10"/>,
   calendar: <path d="M4 4h16v16H4zM4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>,
   clock: <><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12h4"/></>,
   list: <path d="M4 4h16v16H4zM7.5 8.5h9M7.5 12h9M7.5 15.5h9"/>,
@@ -36,7 +37,7 @@ export default function MonthStats({ labId, meetings, projects, now }: Props) {
   return <div className="stat-grid">
     {cards.map(({ title, icon, value, change }) => <div className="stat-card card" key={title}>
       <span className="stat-icon" data-icon={icon} aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">{icons[icon]}</svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">{statIcons[icon]}</svg>
       </span>
       <div>
         <span>{title}</span>
