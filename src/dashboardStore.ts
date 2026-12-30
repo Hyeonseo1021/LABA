@@ -1,4 +1,4 @@
-// 대시보드의 공지·댓글·To-Do·진행률을 저장하고 불러오는 곳은 여기 한 곳이다.
+// 대시보드의 공지·댓글·To-Do·진행률·멤버 프로필을 저장하고 불러오는 곳은 여기 한 곳이다.
 // 지금은 이 PC(localStorage)에 저장한다. Supabase로 바꿀 때는 이 파일의 openList만 바꾸면 된다.
 import { readList } from './data.ts'
 
@@ -23,6 +23,14 @@ export type Progress = {
   start?: string; budget?: number // 예산 집행률(%)
   status?: '진행중' | '검토중' | '지연'; type?: '국책' | '산학' | '개인'
   ownerId?: string; updatedAt?: string
+}
+
+// 계정 정보(이름·직위·소속)는 accounts.ts의 Member에 있고, 여기에는 그 밖의 항목만 userId(id)별로 둔다.
+// 주소·계좌번호·생년월일·서명은 화면에서만 가린다. 저장 내용은 암호화하지 않는다.
+export type MemberProfile = {
+  id: string; englishName?: string; studentNo?: string; email?: string; phone?: string
+  researcherNo?: string; birth?: string; address?: string; account?: string; fields?: string[]
+  signature?: { image: string; at: string } // image는 data: 주소. 이 PC에만 저장한다.
 }
 
 // 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.
@@ -63,5 +71,7 @@ export const commentList = (labId: string, storage?: Store) =>
   openList<Comment>('laba.comments.v1.' + labId, 'last', storage)
 export const taskList = (labId: string, userId: string, storage?: Store) =>
   openList<Task>('laba.tasks.v1.' + labId + '.' + userId, 'last', storage)
+export const memberList = (labId: string, storage?: Store) =>
+  openList<MemberProfile>('laba.members.v1.' + labId, 'last', storage)
 export const progressList = (labId: string, storage?: Store) =>
   openList<Progress>('laba.progress.v1.' + labId, 'last', storage)
