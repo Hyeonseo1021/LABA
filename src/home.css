@@ -163,10 +163,6 @@
 .summary-line, .schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
 .summary-line strong { flex: 1; min-width: 0; }
 .summary-line .field { flex: 1; }
-.home-notice { border-top: 1px solid var(--home-line); padding-top: 14px; }
-.home-notice summary { cursor: pointer; font-weight: 500; }
-.home-notice small { display: block; margin-block: 6px; }
-.home-notice p { white-space: pre-wrap; }
 .home-dashboard .laba-dialog:has(.schedule-editor) { width: min(616px, 94vw); max-height: calc(100dvh - 20px); border-radius: 16px; }
 .home-dashboard .dialog-body:has(.schedule-editor) { padding: 24px 28px 14px; gap: 2px; }
 .home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading h2 { font-size: 21px; line-height: 30px; }

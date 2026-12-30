@@ -2,7 +2,14 @@
 // 지금은 이 PC(localStorage)에 저장한다. Supabase로 바꿀 때는 이 파일의 openList만 바꾸면 된다.
 import { readList } from './data.ts'
 
-export type Notice = { id: string; title: string; body: string; author: string; read: string[] }
+// id, title, body, author, read 외의 항목은 예전에 저장한 공지에는 없다.
+export type Notice = {
+  id: string; title: string; body: string; author: string; read: string[]
+  authorId?: string; createdAt?: string; updatedAt?: string; editor?: string
+  urgent?: boolean; category?: '행정' | '연구'; pinned?: boolean; draft?: boolean
+  eventDay?: string; eventTime?: string
+  attachments?: string[] // 파일 이름만. 파일 저장은 Supabase를 정한 뒤에 한다.
+}
 // priority와 time은 예전에 저장한 할 일에는 없다.
 export type Task = {
   id: string; day: string; title: string; done: boolean
@@ -13,7 +20,7 @@ export type Progress = { id: string; percent: number; due: string }
 // 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.
 export type List<T> = {
   load: () => Promise<T[]>
-  put: (item: T) => Promise<T[]> // 같은 id가 있으면 고치고, 없으면 추가한다.
+  put: (item: T, at?: number) => Promise<T[]> // 같은 id가 있으면 고치고, 없으면 추가한다(at: 넣을 위치).
   remove: (id: string) => Promise<T[]>
 }
 
@@ -29,10 +36,12 @@ function openList<T extends { id: string }>(key: string, add: 'first' | 'last', 
   }
   return {
     load,
-    async put(item) {
+    async put(item, at) {
       const items = await load()
       if (items.some(old => old.id === item.id)) return write(items.map(old => old.id === item.id ? item : old))
-      return write(add === 'first' ? [item, ...items] : [...items, item])
+      const next = [...items]
+      next.splice(at ?? (add === 'first' ? 0 : items.length), 0, item)
+      return write(next)
     },
     async remove(id) {
       return write((await load()).filter(old => old.id !== id))

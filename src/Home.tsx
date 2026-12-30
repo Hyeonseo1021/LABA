@@ -114,9 +114,10 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
         {tabs.map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>)}
       </div>
     </div>
-    {tab !== '캘린더' ? <section className="home-panel card" role="tabpanel" aria-label={tab}>
-      {tab === '공지사항' ? <NoticeTab lab={lab} member={member}/>
-        : tab === '진행중인 연구' ? <ResearchTab labId={lab.id} member={member} projects={projects} openArchive={openArchive}/>
+    {tab === '공지사항' ? <NoticeTab lab={lab} member={member} now={now}
+      openCalendar={() => { setView('month'); setTab('캘린더') }}/>
+    : tab !== '캘린더' ? <section className="home-panel card" role="tabpanel" aria-label={tab}>
+      {tab === '진행중인 연구' ? <ResearchTab labId={lab.id} member={member} projects={projects} openArchive={openArchive}/>
         : <MemberTab lab={lab} member={member} invite={invite}/>}
     </section> : <div className="calendar-tab" role="tabpanel" aria-label="캘린더">
       <div className="calendar-head">

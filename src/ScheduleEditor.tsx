@@ -17,7 +17,7 @@ type Props = {
   commit: (entry: Meeting | null) => void
 }
 
-function Toggle({ label, enabled, change }: { label: string; enabled: boolean; change: () => void }) {
+export function Toggle({ label, enabled, change }: { label: string; enabled: boolean; change: () => void }) {
   return <button type="button" className="schedule-toggle" role="switch" aria-checked={enabled}
     aria-label={label} onClick={change}>{enabled ? <img alt="" src={switchOn}/> : <span/>}</button>
 }

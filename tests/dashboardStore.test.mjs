@@ -31,3 +31,10 @@ test('the dashboard keeps using the previous storage keys and never overwrites u
   await assert.rejects(noticeList('lab', storage).put({ id: '1' }))
   assert.equal(storage.getItem('laba.notices.v1.lab'), 'broken')
 })
+
+test('an undone delete returns to its previous place', async () => {
+  const notices = noticeList('lab', memory())
+  for (const id of ['1', '2', '3']) await notices.put({ id })
+  await notices.remove('2')
+  assert.deepEqual((await notices.put({ id: '2' }, 1)).map(n => n.id), ['3', '2', '1'])
+})

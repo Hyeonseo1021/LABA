@@ -35,7 +35,7 @@ export function useList<T extends { id: string }>(list: List<T>) {
     failed,
     message,
     report,
-    put: (item: T) => change(() => list.put(item)),
+    put: (item: T, at?: number) => change(() => list.put(item, at)),
     remove: (id: string) => change(() => list.remove(id)),
   }
 }
