@@ -5,7 +5,10 @@ import type { Meeting, Project } from './data'
 import { dayKey, days, eventsFor, groups, labels, monthCells, shiftMonth } from './schedule'
 import type { Filter } from './schedule'
 import { Dialog } from './AccountUI'
-import HomeCards from './HomeCards'
+import NoticeTab from './NoticeTab'
+import ResearchTab from './ResearchTab'
+import MemberTab from './MemberTab'
+import TodoPanel from './TodoPanel'
 import ScheduleEditor from './ScheduleEditor'
 import picker from './assets/home/picker.svg'
 import '@fontsource/noto-sans-kr/400.css'
@@ -25,6 +28,7 @@ type HomeProps = {
 }
 
 const filters: Filter[] = ['전체', ...groups]
+const tabs = ['캘린더', '공지사항', '진행중인 연구', '멤버'] as const
 const timeText = (time: string) => time.endsWith(':00') ? Number(time.slice(0, 2)) + '시' : time
 
 function MonthPicker({ date, select }: { date: Date; select: (date: Date) => void }) {
@@ -59,7 +63,8 @@ function MonthPicker({ date, select }: { date: Date; select: (date: Date) => voi
 export default function Home({ lab, member, projects, now, meetings, save, openArchive, invite }: HomeProps) {
   const [date, setDate] = useState(now)
   const [filter, setFilter] = useState<Filter>('전체')
-  const [full, setFull] = useState(false)
+  const [tab, setTab] = useState<(typeof tabs)[number]>('캘린더')
+  const [todo, setTodo] = useState(false)
   const [list, setList] = useState(false)
   const [edit, setEdit] = useState<Meeting | 'new' | 'choose' | null>(null)
   const [error, setError] = useState('')
@@ -70,7 +75,6 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
   const key = dayKey(date)
   const cells = monthCells(date)
   const weeks = cells.length / 7
-  const calendarHeight = weeks * 61 + 1 // 61px per row on the 900px design, plus the top border.
   const events = eventsFor(meetings, date, filter)
   const own = events.filter(item => item.ownerId === member.userId)
   const showGroups = filter === '전체' ? groups : [filter]
@@ -99,17 +103,21 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
     </div>
   }
 
-  return <div className={'home-dashboard' + (full ? ' expanded' : '')}>
-    <div className="home-intro" hidden={full}>
-      <h1>안녕하세요, {member.name}님!</h1>
-      <HomeCards lab={lab} member={member} projects={projects} today={dayKey(now)}
-        openArchive={openArchive} invite={invite}/>
+  return <div className="home-dashboard">
+    <div className="home-tabbar">
+      <div className="home-tabs" role="tablist" aria-label="홈 메뉴">
+        {tabs.map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+      </div>
+      {tab === '캘린더' && <button className="button" onClick={() => setTodo(true)}>오늘 To-Do</button>}
     </div>
-    <div className="home-columns">
+    {tab !== '캘린더' ? <section className="home-panel card" role="tabpanel" aria-label={tab}>
+      {tab === '공지사항' ? <NoticeTab lab={lab} member={member}/>
+        : tab === '진행중인 연구' ? <ResearchTab labId={lab.id} member={member} projects={projects} openArchive={openArchive}/>
+        : <MemberTab lab={lab} member={member} invite={invite}/>}
+    </section> : <div className="home-columns" role="tabpanel" aria-label="캘린더">
       <section className="home-calendar card" aria-label="연구실 캘린더">
         <header>
           <h2><span aria-hidden="true">▦</span>연구실 캘린더</h2>
-          <button className="full-calendar" onClick={() => setFull(!full)}>{full ? '← 홈으로' : '전체 보기 →'}</button>
         </header>
         <div className="calendar-tools">
           <div className="home-filters">
@@ -131,10 +139,7 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
             </div>
           </div>
           <div className="day-names">{days.map(day => <span key={day}>{day}</span>)}</div>
-          <div className="home-days" style={{
-            gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))`,
-            maxHeight: full ? undefined : `max(${calendarHeight}px, ${calendarHeight / 9}vh)`,
-          }}>
+          <div className="home-days" style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
             {cells.map((day, index) => {
               if (!day) return <span key={index}/>
               const id = dayKey(day)
@@ -179,7 +184,10 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
           {(error || !checked) && <p role="alert">{error || '일정 확인 상태를 불러오지 못했습니다.'}</p>}
         </div>
       </section>
-    </div>
+    </div>}
+    {todo && <Dialog title="오늘 To-Do" close={() => setTodo(false)}>
+      <TodoPanel labId={lab.id} userId={member.userId} today={dayKey(now)}/>
+    </Dialog>}
     {edit === 'choose' ? <Dialog title="변경할 일정 선택" close={() => setEdit(null)}>
       {own.map(event => <button className="button" key={event.id} onClick={() => setEdit(event)}>{event.time} · {event.title}</button>)}
     </Dialog> : edit && <ScheduleEditor current={edit === 'new' ? undefined : edit} date={key}

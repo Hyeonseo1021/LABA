@@ -23,38 +23,15 @@
   color: inherit;
 }
 .home-dashboard button:enabled:hover { filter: brightness(.96); }
-.home-intro h1 { font-size: 22px; line-height: 26px; margin: 0 0 20px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-.summary-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
-.home-dashboard button.home-summary {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 149px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  border: 1px solid var(--home-line);
-  color: #3d3d3d;
-  background: white;
-  text-align: left;
-}
-.home-summary > span { width: 100%; }
-.summary-title, .summary-number, .summary-footer > span:first-child, .member-stack { display: flex; align-items: center; }
-.summary-title { justify-content: space-between; gap: 3px; font-size: 16px; font-weight: 500; white-space: nowrap; }
-.summary-title > span { display: grid; place-items: center; background: #fafafa; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; }
-.summary-number { gap: 4px; font-size: 13px; font-weight: 500; color: var(--muted); align-items: end; line-height: 20px; }
-.summary-number b { font-size: 26px; line-height: 31px; color: #222; }
-.summary-number > span { margin-left: auto; font-size: 11px; color: #8a5a00; white-space: nowrap; }
-.summary-number .unread { color: #b3261e; }
-.summary-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; color: #555; font-size: 11px; }
-.summary-footer > span:first-child { line-height: 13px; gap: 6px; }
-.summary-footer b { margin-left: auto; color: #222; }
-.summary-meter { display: block; overflow: hidden; background: #efefef; height: 6px; border-radius: 4px; }
-.summary-meter > span { display: block; height: 100%; border-radius: inherit; background: #333; }
-.home-summary:nth-child(3) .summary-meter > span { background: #555; }
-.notice-preview, .summary-footer > span > span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
-.notice-preview { padding: 6px 10px; background: #fafafa; border-radius: 8px; line-height: 16px; }
-.member-stack > span { border: 2px solid white; border-radius: 50%; font-size: 11px; font-weight: 700; background: #333; display: grid; place-items: center; color: white; width: 28px; height: 28px; margin-right: -8px; }
-.member-stack .more-members { color: #333; background: #fafafa; }
+.home-tabbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--home-line); }
+.home-tabs { display: flex; gap: 24px; overflow-x: auto; }
+.home-dashboard .home-tabs button { padding: 6px 2px 10px; font-size: 15px; white-space: nowrap; color: var(--muted); border-bottom: 2px solid transparent; }
+.home-dashboard .home-tabs button[aria-selected=true] { color: #222; font-weight: 700; border-bottom-color: #222; }
+.home-tabbar > .button { font-size: 12px; min-height: 32px; padding-block: 4px; margin-bottom: 6px; white-space: nowrap; }
+.home-panel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px; font-size: 14px; border-color: var(--home-line); }
+.home-panel > * { flex: none; }
+.home-panel > p { margin: 0; }
+.home-panel > .button { align-self: flex-start; }
 .home-columns { display: grid; grid-template-columns: minmax(0,1fr) clamp(258px, 28.32%, 370px); gap: 20px; flex: 1; min-height: 0; }
 .home-calendar, .home-agenda {
   min-height: 0;
@@ -71,8 +48,6 @@
 .home-columns h2, .agenda-content h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .home-columns h2 { font-size: 16px; line-height: 1.4; }
 .home-columns h2 > span { display: grid; place-items: center; background: #ebebeb; width: 28px; height: 28px; border-radius: 7px; font-size: 18px; font-weight: 400; }
-.home-columns header .full-calendar { font-size: 12px; font-weight: 500; color: #2b2b2b; }
-.home-columns header .full-calendar:hover { text-decoration: underline; }
 .calendar-tools { margin: 13px 0 16px; gap: 8px; }
 .home-filters, .calendar-key, .calendar-key span, .month-steps, .agenda-actions { display: flex; align-items: center; }
 .home-filters { gap: 12px; }
@@ -193,9 +168,6 @@
 
 @container home (max-width: 1060px) {
   .home-dashboard { padding: 16px; gap: 14px; }
-  .home-intro h1 { margin-bottom: 14px; }
-  .summary-grid { gap: 10px; }
-  .home-dashboard button.home-summary { padding: 13px; height: 135px; }
   .home-columns { gap: 14px; }
   .home-calendar, .home-agenda { padding: 14px; }
   .home-agenda { gap: 18px; }
@@ -205,11 +177,6 @@
 }
 @container home (max-width: 850px) {
   .home-dashboard { padding: 12px; gap: 12px; }
-  .home-dashboard button.home-summary { padding: 10px; height: 122px; border-radius: 12px; }
-  .summary-title { font-size: 14px; }
-  .summary-number, .notice-preview { font-size: 11px; }
-  .summary-number b { font-size: 22px; }
-  .summary-number > span { font-size: 10px; }
   .home-columns { gap: 10px; grid-template-columns: minmax(0,1fr) 224px; }
   .home-calendar, .home-agenda { padding: 11px; }
   .home-agenda h2 { font-size: 16px; }
@@ -220,13 +187,6 @@
   .agenda-content section + section { margin-top: 16px; }
 }
 @container home (max-width: 650px) {
-  .summary-grid { gap: 6px; }
-  .home-dashboard button.home-summary { height: 110px; padding: 8px; }
-  .summary-title { font-size: 12px; }
-  .summary-title > span { width: 18px; height: 18px; }
-  .summary-number { gap: 2px; }
-  .summary-number b { font-size: 19px; }
-  .notice-preview { padding: 4px; }
   .home-columns { grid-template-columns: minmax(0,1fr) 192px; }
   .home-filters button:first-child { min-width: 36px; }
   .home-dashboard .home-filters button { font-size: 11px; padding-inline: 7px; }
@@ -241,8 +201,6 @@
 }
 @media (max-height: 805px) {
   .home-dashboard { gap: 14px; padding-block: 14px; }
-  .home-intro h1 { font-size: 20px; margin-bottom: 12px; }
-  .home-dashboard button.home-summary { height: 124px; padding-block: 10px; }
   .calendar-tools { margin-block: 9px; }
   .home-month { padding-top: 0; }
   .home-agenda { gap: 16px; }
@@ -250,11 +208,6 @@
 }
 @media (max-height: 670px) {
   .home-dashboard { padding-block: 9px; gap: 9px; }
-  .home-intro h1 { font-size: 17px; line-height: 21px; margin-bottom: 7px; }
-  .home-dashboard button.home-summary { height: 96px; padding-block: 6px; }
-  .summary-number b { font-size: 19px; line-height: 22px; }
-  .summary-title { font-size: 13px; }
-  .summary-title > span { width: 20px; height: 20px; }
   .home-calendar, .home-agenda { padding-block: 8px; }
   .calendar-tools { margin-block: 6px; }
   .home-filters button { height: 24px; }
@@ -273,7 +226,5 @@
   .home-dashboard .home-days button { padding: 1px 2px; }
 }
 @media (max-height: 580px) {
-  .home-dashboard .summary-title { font-size: 12px; }
-  .home-dashboard button.home-summary { padding-inline: 8px; }
   .home-dashboard .day-number span { line-height: 17px; min-width: 17px; font-size: 11px; }
 }

@@ -1,0 +1,44 @@
+// 대시보드의 공지·To-Do·진행률을 저장하고 불러오는 곳은 여기 한 곳이다.
+// 지금은 이 PC(localStorage)에 저장한다. Supabase로 바꿀 때는 이 파일의 openList만 바꾸면 된다.
+import { readList } from './data.ts'
+
+export type Notice = { id: string; title: string; body: string; author: string; read: string[] }
+export type Task = { id: string; day: string; title: string; done: boolean }
+export type Progress = { id: string; percent: number; due: string }
+
+// 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.
+export type List<T> = {
+  load: () => Promise<T[]>
+  put: (item: T) => Promise<T[]> // 같은 id가 있으면 고치고, 없으면 추가한다.
+  remove: (id: string) => Promise<T[]>
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>
+
+function openList<T extends { id: string }>(key: string, add: 'first' | 'last', storage?: Store): List<T> {
+  const target = () => storage ?? localStorage
+  // 읽기에 실패하면 여기서 멈추므로, 깨진 저장 내용을 덮어쓰지 않는다.
+  const load = async () => readList<T>(key, target())
+  async function write(next: T[]) {
+    target().setItem(key, JSON.stringify(next))
+    return next
+  }
+  return {
+    load,
+    async put(item) {
+      const items = await load()
+      if (items.some(old => old.id === item.id)) return write(items.map(old => old.id === item.id ? item : old))
+      return write(add === 'first' ? [item, ...items] : [...items, item])
+    },
+    async remove(id) {
+      return write((await load()).filter(old => old.id !== id))
+    },
+  }
+}
+
+export const noticeList = (labId: string, storage?: Store) =>
+  openList<Notice>('laba.notices.v1.' + labId, 'first', storage)
+export const taskList = (labId: string, userId: string, storage?: Store) =>
+  openList<Task>('laba.tasks.v1.' + labId + '.' + userId, 'last', storage)
+export const progressList = (labId: string, storage?: Store) =>
+  openList<Progress>('laba.progress.v1.' + labId, 'last', storage)
