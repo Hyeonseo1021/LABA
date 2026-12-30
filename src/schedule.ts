@@ -45,6 +45,38 @@ export function monthCells(date: Date) {
   })
 }
 
+// from부터 days일 동안의 일정 수. 반복 일정은 나오는 날마다 센다.
+function countDays(events: Meeting[], from: Date, days: number, kind?: Group) {
+  let count = 0
+  for (let i = 0; i < days; i++) {
+    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)
+    count += eventsFor(events, day, kind ?? '전체').length
+  }
+  return count
+}
+
+// 캘린더 위 숫자 카드. change는 전월(주간 회의는 4주 전)과의 차이다.
+export function monthStats(events: Meeting[], today: Date) {
+  const y = today.getFullYear(), m = today.getMonth()
+  const week = today.getDate() - today.getDay() // 이번 주 일요일
+  const inMonth = (offset: number, kind?: Group) =>
+    countDays(events, new Date(y, m + offset, 1), new Date(y, m + offset + 1, 0).getDate(), kind)
+  const meetingsFrom = (date: number) => countDays(events, new Date(y, m, date), 7, '미팅')
+  const card = (value: number, before: number) => ({ value, change: value - before })
+  return {
+    month: card(inMonth(0), inMonth(-1)),
+    meetings: card(meetingsFrom(week), meetingsFrom(week - 28)),
+    seminars: card(inMonth(0, '세미나'), inMonth(-1, '세미나')),
+  }
+}
+
+// 끝나지 않았고 마감일이 today부터 7일 안인 연구 수
+export function dueSoon(rows: { percent: number; due: string }[], today: Date) {
+  const from = dayKey(today)
+  const to = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7))
+  return rows.filter(row => row.percent < 100 && row.due >= from && row.due <= to).length
+}
+
 export function reminderList(events: Meeting[], userId: string, now: Date) {
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   return [now, tomorrow].flatMap(day => eventsFor(events, day).flatMap(event => {

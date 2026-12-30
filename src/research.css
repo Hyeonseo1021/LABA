@@ -1,0 +1,67 @@
+/* 진행중인 연구 탭 (피그마 3-1) */
+.research-page { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+.research-page > * { flex: none; }
+.research-page .stat-icon[data-icon=alert] { color: #8a5a00; }
+.research-page .stat-change[data-warn=true] { color: #8a5a00; }
+
+.research-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-dashboard .research-tools button { min-width: 72px; height: 28px; padding: 0 10px; }
+.research-tools small { margin-left: auto; color: var(--muted); font-size: 11px; }
+.research-tools select { width: 155px; height: 32px; margin-left: auto; padding: 0 10px; border: 1px solid #ddd; border-radius: 8px; background: white; }
+.research-tools small + select { margin-left: 70px; }
+
+.research-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.research-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 16px 18px 6px; }
+.research-card:hover, .research-card:focus-within { border-color: #333; }
+.home-dashboard .research-open { position: absolute; inset: 0; border-radius: inherit; }
+.research-type, .research-status { padding: 3px 0; width: 48px; border-radius: 5px; background: #ececec; text-align: center; font-size: 11px; }
+.research-type:not([data-type]) { width: auto; padding-inline: 8px; background: #f7f7f8; color: var(--muted); }
+.research-type[data-type="산학"] { background: #dbeafe; }
+.research-type[data-type="개인"] { background: #f7f7f8; }
+.research-menu { position: absolute; top: 10px; right: 12px; z-index: 2; }
+.home-dashboard .research-menu > button { width: 28px; height: 28px; font-size: 18px; }
+.research-menu > div { position: absolute; top: 100%; right: 0; display: flex; flex-direction: column; min-width: 140px; padding: 4px; border: 1px solid var(--home-line); border-radius: 8px; background: white; box-shadow: 0 8px 24px #0002; }
+.home-dashboard .research-menu > div button { padding: 7px 10px; text-align: left; }
+.research-card h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 44px; margin: 10px 0 6px; font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.research-owner { display: flex; align-items: center; gap: 10px; min-height: 22px; margin: 0; color: var(--muted); font-size: 11px; }
+.research-owner i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fdeceb; color: #222; font-size: 11px; font-style: normal; font-weight: 700; }
+.research-owner span { color: #222; }
+.research-meters { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; width: 100%; margin-top: 14px; }
+.research-meter { display: flex; flex-direction: column; gap: 3px; }
+.research-meter small { color: var(--muted); font-size: 11px; }
+.research-meter b { font-size: 16px; }
+.research-meter > span { height: 3px; border-radius: 2px; background: #e8e8e8; overflow: hidden; }
+.research-meter > span > span { display: block; height: 100%; background: #2e8b57; }
+.research-card footer { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; }
+.research-status[data-status="검토중"] { background: #dbeafe; }
+.research-status[data-status="지연"] { background: #fdeceb; color: #8a5a00; }
+.research-card footer b { color: #555; font-size: 12px; }
+.research-card footer b[data-late=true] { color: #8a5a00; }
+.research-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin: 0; padding: 20px; }
+.research-empty p { margin: 0; }
+
+.research-editor { display: flex; flex-direction: column; gap: 12px; }
+.research-editor > p strong, .research-editor > p small { display: block; }
+.research-editor > small, .research-editor > p small { color: var(--muted); }
+.research-editor fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; border: 0; }
+.research-editor .field :is(input, select) { width: 100%; }
+.research-editor footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+@container home (max-width: 1060px) {
+  .research-page { gap: 14px; }
+  .research-grid { gap: 14px; }
+  .research-card { padding-inline: 14px; }
+  .research-tools small + select { margin-left: 0; }
+}
+@container home (max-width: 850px) {
+  .research-page .stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .research-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .research-tools { gap: 6px; }
+  .home-dashboard .research-tools button { min-width: 0; }
+  .research-tools small { display: none; }
+  .research-tools small + select, .research-tools select { width: 110px; margin-left: auto; }
+}
+@container home (max-width: 650px) {
+  .research-grid { grid-template-columns: minmax(0,1fr); }
+  .research-editor fieldset { grid-template-columns: 1fr; }
+}

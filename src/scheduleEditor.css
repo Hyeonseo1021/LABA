@@ -1,0 +1,44 @@
+/* 일정 창(ScheduleEditor)의 모양. 홈과 세미나 및 미팅 화면에서 같이 열리므로 특정 화면 안으로 한정하지 않는다.
+   공지의 '캘린더에 추가' 창과 공지 작성 화면도 같은 이름(schedule-*)을 쓴다. */
+/* dialog를 붙여 우선순위를 높인다. 세미나 화면의 줄 간격과 창 너비 규칙이 있어도 같은 모양이 된다. */
+dialog.laba-dialog:has(.schedule-editor, .schedule-remove) {
+  --home-line: #e4e4e4; --muted: #6b6b6b;
+  font-family: "Noto Sans KR", "IBM Plex Sans KR", "Malgun Gothic", sans-serif; font-size: 14px; line-height: normal; color: #2b2b2b;
+}
+.dialog-body:has(.schedule-editor, .schedule-remove) p { margin: 0; }
+:where(.schedule-editor button:not(.button)) { border: none; padding: 0; background: transparent; color: inherit; }
+.schedule-editor button:enabled:hover { filter: brightness(.96); }
+.schedule-editor img { display: block; flex: none; }
+.schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
+dialog.laba-dialog.laba-dialog:has(.schedule-editor) { width: min(616px, 94vw); max-height: calc(100dvh - 20px); border-radius: 16px; }
+.dialog-body:has(.schedule-editor) { padding: 24px 28px 14px; gap: 2px; }
+.dialog-body:has(.schedule-editor) .dialog-heading h2 { font-size: 21px; line-height: 30px; }
+.dialog-body:has(.schedule-editor) .dialog-heading button { align-self: center; font-size: 28px; font-weight: 300; line-height: 30px; text-decoration: none; color: #444; }
+.dialog-body:has(.schedule-editor) .dialog-heading button { font-size: 0; }
+.dialog-body:has(.schedule-editor) .dialog-heading button::after { content: '×' / ''; font-size: 28px; }
+.schedule-editor > p { font-size: 12px; }
+.schedule-editor > p[role=alert] { color: #b3261e; margin-top: 12px; }
+.schedule-editor fieldset { min-width: 0; margin: 14px -28px 0; padding: 18px 28px 0; border: 0; border-top: 1px solid var(--home-line); display: grid; gap: 12px; }
+.schedule-editor .field { min-width: 0; gap: 7px; }
+.schedule-editor .field :is(input, select, textarea) { width: 100%; padding: 8px 12px; min-height: 40px; }
+.schedule-editor .field textarea { min-height: 56px; }
+.schedule-dates { display: grid; grid-template-columns: 1.77fr 1fr 1fr; gap: 13px; }
+.schedule-caption { justify-content: space-between; }
+.schedule-caption small, .schedule-options small { font-weight: 400; font-size: 11px; color: var(--muted); }
+.schedule-options { gap: 8px; flex-wrap: wrap; }
+.schedule-options button { font-weight: 400; border-radius: 7px; min-height: 34px; }
+.schedule-options button { border: 1px solid var(--home-line); padding: 6px 14px; min-width: 76px; color: #555; }
+.schedule-options button[aria-pressed=true] { background: #ebebeb; border-color: #333; color: #222; font-weight: 700; }
+.schedule-options button[aria-pressed=true]::before { content: '✓ '; }
+.guest-picker { display: grid; gap: 8px; }
+.guest-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 42px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 8px; }
+.guest-box .guest-chip { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #f7f7f8; font-size: 12px; font-weight: 400; }
+.guest-chip i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #333; color: white; font-size: 10px; font-style: normal; font-weight: 700; }
+.guest-box .guest-more { padding: 3px 6px; color: var(--muted); }
+.schedule-editor .field .guest-box input { flex: 1; width: auto; min-width: 90px; min-height: 30px; padding: 2px 4px; border: 0; }
+.schedule-toggle span { display: block; width: 36px; height: 20px; border-radius: 14px; background: #d8d8d8; padding: 2px; }
+.schedule-toggle span::after { content: ''; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; }
+/* 창이 낮아 스크롤이 생겨도 삭제·취소·저장 버튼은 아래에 붙어 있다. */
+.schedule-editor footer { position: sticky; bottom: 0; z-index: 1; background: white; justify-content: flex-end; margin: 18px -28px -14px; padding: 13px 28px 14px; border-top: 1px solid var(--home-line); }
+.schedule-editor footer .button { font-size: 12px; min-width: 92px; min-height: 34px; padding-block: 6px; }
+.schedule-editor footer .danger { margin-right: auto; min-width: 98px; }
