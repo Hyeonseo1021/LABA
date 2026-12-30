@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Lab } from './accounts'
 import type { ArchiveItem, Meeting, Project } from './data'
 import { readList } from './data'
 import { dayKey, days, shiftMonth } from './schedule'
 import type { MeetingRecord } from './meetingRecords'
-import { asDate, dateText, minutesKey, occurrenceId, scheduledDays, startRecord, when } from './meetingRecords'
+import { asDate, dateText, isDuplicateFollowUp, minutesKey, occurrenceId, relatedMeetings, scheduledDays, startRecord, when } from './meetingRecords'
+import { MeetingHistory } from './MeetingHistory'
+import { initialHistoryFilters } from './historyFilters'
 import { Details, MeetingDialog, MeetingForm } from './MeetingUI'
 import ScheduleEditor from './ScheduleEditor'
 import MeetingLive from './MeetingLive'
@@ -20,15 +22,20 @@ type Props = {
   projects: Project[]
   items: ArchiveItem[]
   download: (item: ArchiveItem) => Promise<void>
+  preview: (item: ArchiveItem) => Promise<Blob>
   now: Date
 }
 type Popup = { type: 'create' | 'day'; day: string } | { type: 'details' | 'edit'; event: Meeting }
 
-export default function Meetings({ meetings, save, userId, lab, projects, items, download, now }: Props) {
+export default function Meetings({ meetings, save, userId, lab, projects, items, download, preview, now }: Props) {
   const [month, setMonth] = useState(now)
   const [popup, show] = useState<Popup>()
   const [current, open] = useState<string>()
+  const [browsing, browse] = useState(false)
+  const [filters, filter] = useState(initialHistoryFilters)
   const [error, report] = useState('')
+  const booking = useRef<string | undefined>(undefined)
+  useEffect(() => { booking.current = undefined }, [meetings])
   const [records, setRecords] = useState(() => {
     try { return readList<MeetingRecord>(minutesKey(lab.id)) } catch { return null }
   })
@@ -48,26 +55,39 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
     }
   }
   function book(event: Meeting) {
+    if (event.followUpFor && (booking.current === event.followUpFor || isDuplicateFollowUp(meetings, event))) {
+      report('이미 예약한 후속 회의가 있어요. 예약 내역을 확인하세요.')
+      return false
+    }
     try {
+      booking.current = event.followUpFor
       save([...meetings, { ...event, id: crypto.randomUUID() }])
       setMonth(asDate(event.day))
       close()
       return true
     } catch {
+      booking.current = undefined
       report('일정을 저장하지 못했습니다. 이 PC의 저장 공간을 확인해 주세요.')
       return false
     }
   }
   const alert = error && <MeetingDialog title="저장 실패" hint={error} close={() => report('')}/>
   if (record) {
-    const props = { lab, userId, record, back: () => open(undefined),
+    const { previous, next } = relatedMeetings(record, records)
+    const props = { lab, userId, record, previous, back: () => open(undefined),
+      backLabel: browsing ? '회의록 목록으로' : '회의 일정으로',
       update: (changes: Partial<MeetingRecord>) => persist({ ...record, ...changes }) }
-    return <div className="meet-page">{record.stage === 'live' ?
-      <MeetingLive {...props} items={items} download={download}/> :
-      <MeetingMinutes {...props} meetings={meetings} book={book}/>}
+    return <div className="meet-page" key={record.id}>{record.stage === 'live' ?
+      <MeetingLive {...props} items={items} projects={projects} download={download} preview={preview}/> :
+      <MeetingMinutes {...props} items={items} projects={projects} meetings={meetings} book={book}
+        nextRecord={next} openRecord={open} agenda={() => { browse(false); open(undefined) }}/>}
       {alert}
     </div>
   }
+  if (browsing) return <div className="meet-page">
+    <MeetingHistory records={records} projects={projects} filters={filters} onFilter={filter}
+      open={open} back={() => browse(false)}/>
+  </div>
   const today = dayKey(now)
   const cells = scheduledDays(month, meetings, records)
   const events = cells.flatMap(cell => cell?.events ?? [])
@@ -117,7 +137,9 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
           </div>
         </section>
         <section className="meet-card meet-history">
-          <h2>지난 회의록</h2>
+          <header><h2>지난 회의록</h2>
+            <button className="meet-link" onClick={() => browse(true)}>회의록 전체 보기</button>
+          </header>
           <div className="meet-scroll">
             {history.map(r => <button key={r.id} onClick={() => open(r.id)}>
               <strong>{r.event.title}</strong><small>{r.stage === 'live' ? '진행 중 · 이어하기' : r.stage === 'review' ? '마무리 중' : dateText(r.event.day)}</small>
@@ -132,7 +154,7 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
       {rows(events.filter(event => event.day === popup.day))}
       {!events.some(event => event.day === popup.day) && <p>이날 예정된 회의가 없어요.</p>}
     </MeetingDialog>}
-    {popup?.type === 'create' && <MeetingForm mode="create" lab={lab} userId={userId} close={close}
+    {popup?.type === 'create' && <MeetingForm mode="create" lab={lab} userId={userId} close={close} projects={projects} items={items}
       initial={{ id: '', kind: '미팅', title: '', day: popup.day, time: '', ownerId: userId, place: '' }}
       commit={book}/>}
     {popup?.type === 'details' && selected && <MeetingDialog title="일정 상세" close={close}
@@ -145,7 +167,7 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
       </>}>
       <Details event={selected} lab={lab}/>
     </MeetingDialog>}
-    {popup?.type === 'edit' && original && <ScheduleEditor lab={lab} userId={userId} projects={projects}
+    {popup?.type === 'edit' && original && <ScheduleEditor lab={lab} userId={userId} projects={projects} seminarItems={items}
       current={original} date={original.day} initialKind={original.kind} close={close}
       commit={entry => {
         const rest = meetings.filter(m => m.id !== original.id)

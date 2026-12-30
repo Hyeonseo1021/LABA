@@ -1,4 +1,5 @@
-const { app, BrowserWindow, net, protocol, screen, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, shell } = require('electron')
+const { createMinutesExporter } = require('./minutes-export.cjs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -23,6 +24,7 @@ function createWindow() {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
+      preload: path.join(__dirname, 'minutes-preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -67,6 +69,11 @@ if (!hasLock) {
   })
 
   app.whenReady().then(() => {
+    ipcMain.handle('minutes:export-pdf', createMinutesExporter({
+      appUrl: APP_URL,
+      documents: app.getPath('documents'),
+      choose: (sender, options) => dialog.showSaveDialog(BrowserWindow.fromWebContents(sender), options),
+    }))
     const root = path.join(app.getAppPath(), 'dist')
     protocol.handle('golab', request => {
       try {

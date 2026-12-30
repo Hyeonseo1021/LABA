@@ -144,7 +144,7 @@ export function ArchivePreview({ file, download }: { file: ArchiveItem; download
           </button>
         </div>
       ) : pdf || url || text ? (
-        <div className="paper-scroll" key={page}>
+        <div className="paper-scroll" data-zoom={zoom} key={page}>
           {pdf ? (
             <canvas ref={canvas} style={{ width: zoom + '%' }} />
           ) : text ? (

@@ -1,0 +1,96 @@
+.minutes-document { display: none; }
+
+@page laba-minutes {
+  size: A4;
+  margin: 17mm 18mm 19mm;
+  @bottom-left {
+    content: "LABA";
+    font: 700 8pt "Noto Sans KR", sans-serif;
+    letter-spacing: .1em;
+    color: #526077;
+  }
+  @bottom-right {
+    content: counter(page) "   /   " counter(pages);
+    font: 500 9pt "Noto Sans KR", sans-serif;
+    color: #526077;
+  }
+}
+
+@media print {
+  html:has(body > .minutes-document), body:has(> .minutes-document) {
+    page: laba-minutes;
+    display: block;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    background: white;
+  }
+  body:has(> .minutes-document) > :not(.minutes-document) { display: none !important; }
+  .minutes-document {
+    --minutes-ink: #223450;
+    --minutes-muted: #526077;
+    --minutes-edge: .25mm solid #ccd3dc;
+    display: block;
+    color: #222;
+    font: 400 10.5pt/1.65 "Noto Sans KR", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+    print-color-adjust: exact;
+    widows: 2;
+    orphans: 2;
+  }
+  .minutes-document :is(h1,h2,h3,p,dl,dd) { margin: 0; }
+  .minutes-document :is(h1,h2,h3,.minutes-imprint,thead) { break-after: avoid; }
+  .minutes-document :is(tr,dl > div) { break-inside: avoid; }
+  .minutes-document :is(p,dd,td) { white-space: pre-wrap; }
+  .minutes-document .minutes-imprint {
+    display: flex;
+    justify-content: space-between;
+    gap: 5mm;
+    padding-bottom: 3mm;
+    color: var(--minutes-ink);
+    border-bottom: .7mm solid;
+    font-size: 10pt;
+  }
+  .minutes-imprint span { flex: none; }
+  .minutes-document h1 { margin: 5mm 0; color: var(--minutes-ink); font-size: 21pt; line-height: 1.4; }
+  .minutes-document dl > div {
+    display: grid;
+    grid-template-columns: 24mm minmax(0,1fr);
+    gap: 2mm;
+    margin-bottom: 1mm;
+  }
+  .minutes-document dt { font-weight: 500; color: var(--minutes-muted); }
+  .minutes-document dd b { margin-right: 2mm; }
+  .minutes-document h2 {
+    border-top: var(--minutes-edge);
+    padding-top: 3mm;
+    margin: 6mm 0 2mm;
+    font-size: 13pt;
+    color: var(--minutes-ink);
+  }
+  .minutes-document small { margin-left: 3mm; color: var(--minutes-muted); font-size: 9pt; font-weight: 500; }
+  .minutes-document table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .minutes-document table :is(th,td) {
+    display: table-cell;
+    width: auto;
+    height: auto;
+    padding: 2mm;
+    color: inherit;
+    text-align: left;
+    font-size: 10pt;
+    vertical-align: top;
+    border-bottom: var(--minutes-edge);
+  }
+  .minutes-document table th { background: #eef2f7; color: var(--minutes-ink); font-weight: 700; }
+  .minutes-document table th:nth-child(2) { width: 30mm; }
+  .minutes-document table th:nth-child(3) { width: 32mm; }
+  .minutes-document table th:nth-child(4) { width: 20mm; }
+  .minutes-document h3 { color: var(--minutes-ink); font-size: 10pt; margin-bottom: .5mm; }
+  .minutes-speech + .minutes-speech { margin-top: 3.5mm; }
+}
