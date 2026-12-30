@@ -1,0 +1,68 @@
+.seminar-plan {
+  min-width: 0;
+  padding-top: 14px;
+  border-top: var(--edge);
+  color: #222;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.seminar-plan header, .seminar-presenter, .seminar-file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.seminar-plan header { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.seminar-plan header span, .seminar-plan small, .seminar-file { color: var(--muted); font-size: 12px; }
+.seminar-plan header span { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.seminar-plan small { display: block; margin-top: 8px; }
+.seminar-plan ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: var(--edge);
+  border-radius: 8px;
+}
+.seminar-plan li { padding: 8px 12px 12px; }
+.seminar-plan li + li { border-top: var(--edge); }
+.seminar-presenter b {
+  flex: none;
+  min-width: 24px;
+  padding: 0 4px;
+  margin-right: 4px;
+  border-radius: 8px;
+  text-align: center;
+  background: #333;
+  color: white;
+  font-size: 12px;
+  line-height: 24px;
+}
+.seminar-presenter strong, .seminar-file span { flex: 1; min-width: 0; }
+.seminar-file { gap: 8px; padding-left: 4px; }
+.seminar-plan button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.seminar-up { transform: rotate(180deg); }
+.seminar-plan button:enabled:hover { background: #f3f5f8; }
+.seminar-plan button:disabled { opacity: .35; }
+.seminar-plan :is(button,select):focus-visible { outline: 2px solid #333; outline-offset: 1px; }
+.seminar-plan :is(header,li) select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: var(--edge);
+  border-radius: 8px;
+  background: white;
+  color: #333;
+}
+.seminar-plan header select { width: min(148px, 100%); font-weight: 700; }
+.seminar-plan li select { margin-top: 6px; }
+.seminar-plan select:disabled { color: var(--muted); cursor: default; }

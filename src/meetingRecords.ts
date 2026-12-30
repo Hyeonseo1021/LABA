@@ -1,8 +1,9 @@
 import type { ArchiveItem, Meeting } from './data'
 import type { Lab } from './accounts'
 import { dayKey, eventsFor, monthCells } from './schedule.ts'
+import type { PresentationProgress } from './seminarProgress'
 
-export type ActionItem = { title: string; assignee: string; due: string; done: boolean }
+export type ActionItem = { title: string; assignee: string; assigneeId?: string; due: string; done: boolean }
 export type MeetingRecord = {
   id: string
   event: Meeting
@@ -12,11 +13,25 @@ export type MeetingRecord = {
   notes: { author: string; body: string; elapsed: number }[]
   decision: string
   task?: ActionItem
+  tasks?: readonly ActionItem[]
   reviewed?: boolean
   confirmed?: boolean
   deferred?: boolean
   draft?: Meeting
+  presentation?: PresentationProgress
 }
+
+export function meetingTasks(record: Pick<MeetingRecord, 'task' | 'tasks'>): readonly ActionItem[] {
+  return record.tasks ?? (record.task ? [record.task] : [])
+}
+
+export function relatedMeetings(current: MeetingRecord, records: readonly MeetingRecord[]) {
+  const previous = records.find(r => r.id !== current.id && r.id === current.event.followUpFor)
+  const next = records.filter(r => r.id !== current.id && r.event.followUpFor === current.id)
+    .sort((a, b) => a.event.day.localeCompare(b.event.day) || a.started - b.started)[0]
+  return { previous, next }
+}
+
 export const minutesKey = (labId: string) => 'laba.minutes.v1.' + labId
 export const occurrenceId = (event: Meeting) => event.id + (event.repeat ? ':' + event.day : '')
 export const asDate = (day: string) => new Date(day + 'T12:00:00')
@@ -51,13 +66,35 @@ export function newDraft(record: MeetingRecord, userId: string) {
     title: record.event.title + ' 후속 회의', day: dayKey(date), time: record.event.time,
     guests: [...new Set([record.event.ownerId, ...record.event.guests ?? []])].filter(id => id !== userId),
     place: record.event.place, online: record.event.online,
+    ...(record.event.studyId && { studyId: record.event.studyId }),
+    ...(record.event.research && { research: record.event.research }),
   }
 }
 
-export function references(items: ArchiveItem[], userId: string, query: string) {
+export function isDuplicateFollowUp(events: readonly Meeting[], candidate: Meeting) {
+  return !!candidate.followUpFor && events.some(event => event.followUpFor === candidate.followUpFor)
+}
+
+export function meetingMaterials(items: readonly ArchiveItem[], userId: string, scope: Pick<Meeting, 'studyId' | 'research'>) {
+  return items.filter(item => {
+    if (item.deletedAt || (scope.studyId && item.studyId !== scope.studyId)) return false
+    if (!scope.studyId && scope.research && scope.research !== item.year + '년 · ' + item.project + ' / ' + item.research) return false
+    return item.ownerId === userId || item.visibility === 'all' ||
+      (item.visibility === 'participants' && item.participantIds?.includes(userId))
+  })
+}
+
+export function filterMaterials(items: readonly ArchiveItem[], query: string, includeFileName = true) {
   const keyword = query.trim().toLowerCase()
-  return items.filter(item => !item.deletedAt && item.aiSearch &&
+  if (!keyword) return items
+  return items.filter(item =>
+    [item.name, includeFileName ? item.fileName : undefined, item.project, item.category, item.research, item.description]
+      .some(value => value?.toLowerCase().includes(keyword)))
+}
+
+export function references(items: readonly ArchiveItem[], userId: string, query: string) {
+  const allowed = items.filter(item => !item.deletedAt && item.aiSearch &&
     (item.ownerId === userId || (item.visibility === 'all' && item.aiAudience === 'all') ||
-      (item.visibility !== 'private' && item.aiAudience === 'participants' && item.participantIds?.includes(userId))) &&
-    [item.name, item.project, item.category, item.research, item.description].some(value => value?.toLowerCase().includes(keyword)))
+      (item.visibility !== 'private' && item.aiAudience === 'participants' && item.participantIds?.includes(userId))))
+  return filterMaterials(allowed, query, false)
 }

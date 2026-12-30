@@ -64,6 +64,11 @@ export interface Project {
   studyIds?: string[]
 }
 
+export type SeminarTalk = {
+  readonly presenterId: string
+  readonly materialIds: readonly string[]
+}
+
 export interface Meeting {
   id: string
   kind: '세미나' | '미팅' | '개인'
@@ -77,6 +82,7 @@ export interface Meeting {
   online?: boolean
   guests?: string[]
   followUpFor?: string
+  talks?: readonly SeminarTalk[]
   reminder?: number
   studyId?: string
   research?: string
