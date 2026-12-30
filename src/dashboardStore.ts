@@ -1,4 +1,4 @@
-// 대시보드의 공지·To-Do·진행률을 저장하고 불러오는 곳은 여기 한 곳이다.
+// 대시보드의 공지·댓글·To-Do·진행률을 저장하고 불러오는 곳은 여기 한 곳이다.
 // 지금은 이 PC(localStorage)에 저장한다. Supabase로 바꿀 때는 이 파일의 openList만 바꾸면 된다.
 import { readList } from './data.ts'
 
@@ -7,7 +7,8 @@ export type Notice = {
   id: string; title: string; body: string; author: string; read: string[]
   authorId?: string; createdAt?: string; updatedAt?: string; editor?: string
   urgent?: boolean; category?: '행정' | '연구'; pinned?: boolean; draft?: boolean
-  eventDay?: string; eventTime?: string
+  eventDay?: string; eventTime?: string; eventEnd?: string; eventPlace?: string
+  meetingIds?: string[] // 이 공지로 캘린더에 추가한 일정
   attachments?: string[] // 파일 이름만. 파일 저장은 Supabase를 정한 뒤에 한다.
 }
 // priority와 time은 예전에 저장한 할 일에는 없다.
@@ -15,6 +16,7 @@ export type Task = {
   id: string; day: string; title: string; done: boolean
   priority?: '높음' | '보통' | '낮음'; time?: string
 }
+export type Comment = { id: string; noticeId: string; authorId: string; author: string; body: string; createdAt: string }
 export type Progress = { id: string; percent: number; due: string }
 
 // 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.
@@ -51,6 +53,8 @@ function openList<T extends { id: string }>(key: string, add: 'first' | 'last', 
 
 export const noticeList = (labId: string, storage?: Store) =>
   openList<Notice>('laba.notices.v1.' + labId, 'first', storage)
+export const commentList = (labId: string, storage?: Store) =>
+  openList<Comment>('laba.comments.v1.' + labId, 'last', storage)
 export const taskList = (labId: string, userId: string, storage?: Store) =>
   openList<Task>('laba.tasks.v1.' + labId + '.' + userId, 'last', storage)
 export const progressList = (labId: string, storage?: Store) =>

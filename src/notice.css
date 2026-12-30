@@ -94,8 +94,9 @@
 .notice-setting-row { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--home-line); font-weight: 700; }
 .notice-setting-row small { display: block; margin-top: 3px; }
 .notice-settings .schedule-options button { flex: 1; }
-.notice-when { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; }
-.notice-check { display: flex; gap: 8px; margin-top: -8px; }
+.home-dashboard .notice-find { padding: 3px 8px; border: 1px solid #333; border-radius: 6px; background: white; font-size: 11px; font-weight: 700; }
+.notice-when { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: -8px; }
+.notice-check { display: flex; gap: 8px; margin-top: -8px; cursor: pointer; }
 .notice-check small { display: block; }
 .notice-settings > p { margin: 0; color: #b3261e; }
 .notice-settings footer { display: flex; gap: 10px; padding-top: 16px; border-top: 1px solid var(--home-line); }
@@ -113,6 +114,43 @@
 .notice-delete small { color: var(--muted); }
 .notice-delete footer { display: flex; justify-content: flex-end; gap: 10px; }
 .notice-delete footer .button { min-width: 90px; }
+
+/* 공지 상세 (2-5a) */
+.notice-article, .notice-comments { padding: 18px 20px; }
+.notice-tags { display: flex; align-items: center; gap: 8px; }
+.notice-badge.plain { background: #f7f7f8; font-weight: 400; }
+.notice-tags > small { color: var(--muted); }
+.notice-tags .notice-menu { margin-left: auto; }
+.notice-article h2 { display: block; margin: 16px 0 12px; font-size: 19px; line-height: 28px; overflow-wrap: anywhere; }
+.notice-byline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--home-line); }
+.notice-byline i, .notice-comments li > i, .notice-audience i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #333; color: white; font-size: 11px; font-style: normal; font-weight: 700; }
+.notice-byline small { margin-left: 16px; color: var(--muted); font-size: 11px; }
+.notice-content { padding: 16px 0; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.notice-content p { margin: 0; white-space: pre-wrap; }
+.notice-content p[data-when] { max-width: 440px; margin: 4px 0; padding: 4px 12px; border-radius: 6px; background: #fef3c7; color: #8a5a00; font-weight: 700; }
+.notice-attachments { display: flex; flex-direction: column; gap: 8px; padding-bottom: 18px; }
+.notice-attachments small { color: var(--muted); font-size: 11px; }
+.notice-article > footer { display: flex; justify-content: flex-end; gap: 28px; padding-top: 16px; border-top: 1px solid var(--home-line); }
+.notice-article > footer button:first-child { margin-right: auto; }
+.home-dashboard .notice-article > footer button { color: var(--muted); }
+.home-dashboard .notice-article > footer .danger-text { color: #b82720; }
+.notice-comments ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.notice-comments li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--home-line); }
+.notice-comments li:last-child { border-bottom: 0; }
+.notice-comments li > i { width: 28px; height: 28px; background: #fdeceb; color: #333; }
+.notice-comments li > div { flex: 1; min-width: 0; }
+.notice-comments li small { margin-left: 8px; color: var(--muted); font-size: 11px; }
+.notice-comments li p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.home-dashboard .notice-comments li button { color: var(--muted); font-size: 11px; }
+.notice-comments form { display: flex; gap: 8px; margin-top: 10px; }
+.notice-comments form input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; }
+.home-dashboard .notice-comments form button { width: 66px; border-radius: 8px; background: #333; color: white; font-weight: 700; }
+.notice-related .related-day { margin: 14px 0; padding: 8px; border-radius: 6px; background: #fef3c7; color: #8a5a00; font-size: 11px; font-weight: 700; }
+.notice-related > strong { display: block; margin-bottom: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.notice-related > p:not(.related-day), .notice-audience p { margin: 4px 0; color: var(--muted); overflow-wrap: anywhere; }
+.home-dashboard .notice-related .related-action { width: 100%; height: 32px; margin-top: 14px; border-radius: 6px; background: #333; color: white; font-weight: 700; }
+.notice-audience > div { display: flex; align-items: center; gap: 6px; margin: 10px 0; }
+.notice-audience small { color: var(--muted); }
 
 @container home (max-width: 1060px) {
   .notice-page { padding: 16px; }

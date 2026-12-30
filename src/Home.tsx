@@ -82,6 +82,25 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
   const weeks = cells.length / 7
   const leading = new Date(date.getFullYear(), date.getMonth(), 1).getDay()
   const events = eventsFor(meetings, date, filter)
+  // 공지에서 방금 추가한 일정(fresh)은 강조하고, 원본 공지로 돌아갈 수 있게 한다.
+  const [fresh, setFresh] = useState<{ id: string; noticeId: string }>()
+  const [added, setAdded] = useState('')
+  const [openNotice, setOpenNotice] = useState<string>()
+  useEffect(() => {
+    if (!added) return
+    const timer = window.setTimeout(() => setAdded(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [added])
+  function showEvent(meeting: Meeting, noticeId: string, isNew: boolean) {
+    const day = new Date(meeting.day + 'T12:00:00')
+    setDate(day)
+    setFilter('전체')
+    setList(false)
+    setView('month')
+    setTab('캘린더')
+    setFresh({ id: meeting.id, noticeId })
+    setAdded(isNew ? `${day.getMonth() + 1}월 ${day.getDate()}일 · ${labels[meeting.kind]}` : '')
+  }
   const showGroups = filter === '전체' ? groups : [filter]
   const first = date.getFullYear() === 1900 && date.getMonth() === 0
   const last = date.getFullYear() === 9999 && date.getMonth() === 11
@@ -97,6 +116,13 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
   }
 
   function eventRow(event: Meeting) {
+    if (event.id === fresh?.id) return <div className="agenda-new" key={event.id}>
+      <button onClick={() => setEdit(event)}>
+        <small>NEW</small><strong>{event.title}</strong>
+        <span>{event.time}{event.endTime && '–' + event.endTime}{event.place && ' · ' + event.place}</span>
+      </button>
+      <button onClick={() => { setOpenNotice(fresh.noticeId); setTab('공지사항') }}>원본 공지 보기 →</button>
+    </div>
     const token = key + '/' + event.id
     const done = checked?.includes(token)
     return <div className="agenda-item" data-kind={event.kind} key={event.id}>
@@ -111,17 +137,21 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
   return <div className="home-dashboard">
     <div className="home-tabbar">
       <div className="home-tabs" role="tablist" aria-label="홈 메뉴">
-        {tabs.map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>)}
+        {tabs.map(name => <button key={name} role="tab" aria-selected={tab === name} onClick={() => { setTab(name); setOpenNotice(undefined); setFresh(undefined); setAdded('') }}>{name}</button>)}
       </div>
     </div>
-    {tab === '공지사항' ? <NoticeTab lab={lab} member={member} now={now}
-      openCalendar={() => { setView('month'); setTab('캘린더') }}/>
+    {tab === '공지사항' ? <NoticeTab lab={lab} member={member} now={now} meetings={meetings} saveMeetings={save}
+      initial={openNotice} showEvent={showEvent} openCalendar={() => { setView('month'); setTab('캘린더') }}/>
     : tab !== '캘린더' ? <section className="home-panel card" role="tabpanel" aria-label={tab}>
       {tab === '진행중인 연구' ? <ResearchTab labId={lab.id} member={member} projects={projects} openArchive={openArchive}/>
         : <MemberTab lab={lab} member={member} invite={invite}/>}
     </section> : <div className="calendar-tab" role="tabpanel" aria-label="캘린더">
       <div className="calendar-head">
         <h1>{view === 'month' ? '월별 일정' : '오늘 TO-DO'}</h1>
+        {added && view === 'month' && <div className="added-toast" role="status">
+          <strong>✓ 캘린더에 추가되었습니다</strong><span>{added}</span>
+          <button aria-label="알림 닫기" onClick={() => setAdded('')}>×</button>
+        </div>}
         <div className="view-switch">
           <button aria-pressed={view === 'month'} onClick={() => setView('month')}>월별 일정</button>
           <button aria-pressed={view === 'todo'} onClick={() => setView('todo')}>오늘 TO-DO</button>
@@ -172,7 +202,8 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
                 {new Date(date.getFullYear(), date.getMonth(), index - leading + 1).getDate()}
               </span>
               const id = dayKey(day)
-              const dayEvents = eventsFor(meetings, day, filter)
+              // 칸에는 두 개만 보이므로 새 일정을 앞에 둔다.
+              const dayEvents = eventsFor(meetings, day, filter).sort((a, b) => Number(b.id === fresh?.id) - Number(a.id === fresh?.id))
               return <div className="day-cell" key={id}>
                 <button className="day-select" aria-label={id + ' 일정 ' + dayEvents.length + '건'}
                   aria-pressed={id === key} aria-current={id === dayKey(now) ? 'date' : undefined}
@@ -181,7 +212,7 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
                   {!!dayEvents.length && <small>{dayEvents.length > 2 ? '+' + (dayEvents.length - 2) : ''}</small>}
                 </span>
                 {dayEvents.slice(0,2).map(event => <button className="day-event" data-kind={event.kind}
-                  key={event.id} title={event.time + ' ' + event.title}
+                  key={event.id} title={event.time + ' ' + event.title} data-new={event.id === fresh?.id || undefined}
                   onClick={() => { setDate(day); setEdit(event) }}>
                   {id === key && timeText(event.time) + ' '}{event.title}
                 </button>)}
@@ -194,7 +225,8 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
         <header>
           <div>
             <h2>{date.getMonth()+1}월 {date.getDate()}일 ({days[date.getDay()]})</h2>
-            <small>{key === dayKey(now) ? '오늘' : '이날'} 총 {events.length}개의 일정이 있어요</small>
+            <small>{events.some(event => event.id === fresh?.id) ? '공지에서 일정이 연결되어 있어요.'
+              : (key === dayKey(now) ? '오늘' : '이날') + ' 총 ' + events.length + '개의 일정이 있어요'}</small>
           </div>
           <div className="agenda-views">
             <button aria-label="분류별 보기" aria-pressed={!list} onClick={() => setList(false)}>▧</button>

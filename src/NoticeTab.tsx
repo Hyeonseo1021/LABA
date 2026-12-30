@@ -3,19 +3,32 @@ import type { Lab, Member } from './accounts'
 import { Dialog } from './AccountUI'
 import { noticeList } from './dashboardStore'
 import type { Notice } from './dashboardStore'
+import type { Meeting } from './data'
 import { chips, filterNotices, heading, pageNumbers, pageSize, sortNotices, sorts, upcoming, visibleNotices, weekSummary } from './notice'
 import type { Chip, NoticeSort } from './notice'
+import NoticeDetail from './NoticeDetail'
 import NoticeEditor from './NoticeEditor'
+import { linkedEvents, noticeEvent } from './noticeEvent'
+import type { EventInput } from './noticeEvent'
 import { dayKey, days } from './schedule'
 import { useList } from './useList'
 import './notice.css'
 
-type Props = { lab: Lab; member: Member; now: Date; openCalendar: () => void }
+type Props = {
+  lab: Lab
+  member: Member
+  now: Date
+  meetings: Meeting[]
+  saveMeetings: (next: Meeting[]) => void
+  initial?: string // 처음에 열 공지
+  openCalendar: () => void
+  showEvent: (meeting: Meeting, noticeId: string, added: boolean) => void
+}
 
 const two = (value: number) => String(value).padStart(2, '0')
 const shortDay = (key: string) => key.slice(5).replace('-', '.')
 
-export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
+export default function NoticeTab({ lab, member, now, meetings, saveMeetings, initial, openCalendar, showEvent }: Props) {
   const list = useMemo(() => noticeList(lab.id), [lab.id])
   const notices = useList(list)
   const [chip, setChip] = useState<Chip>('전체')
@@ -23,10 +36,12 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
   const [sort, setSort] = useState<NoticeSort>('new')
   const [page, setPage] = useState(1)
   const [writing, setWriting] = useState<Notice | 'new'>()
-  const [reading, setReading] = useState<string>()
+  const [reading, setReading] = useState(initial)
   const [menu, setMenu] = useState<string>()
   const [removing, setRemoving] = useState<Notice>()
-  const [removed, setRemoved] = useState<{ notice: Notice; at: number }>()
+  const [removed, setRemoved] = useState<{ notice: Notice; at: number; events: Meeting[] }>()
+  const [withEvents, setWithEvents] = useState(false)
+  const [problem, setProblem] = useState('')
   const manager = member.role !== '구성원'
   const today = dayKey(now)
 
@@ -36,12 +51,53 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
     return () => window.clearTimeout(timer)
   }, [removed])
 
+  const unseen = notices.items.find(notice => notice.id === reading && !notice.draft && !notice.read.includes(member.userId))
+  useEffect(() => {
+    if (unseen) void notices.put({ ...unseen, read: [...unseen.read, member.userId] })
+  }, [unseen?.id])
+
   if (notices.failed) return <p className="home-panel card" role="alert">저장된 목록을 읽을 수 없습니다.</p>
   if (!notices.ready) return <p className="home-panel card" role="status">불러오는 중…</p>
 
+  // 일정 저장에 실패해도 화면이 멈추지 않게 한다.
+  function store(next: Meeting[]) {
+    try {
+      saveMeetings(next)
+      setProblem('')
+      return true
+    } catch {
+      setProblem('캘린더 일정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.')
+      return false
+    }
+  }
+  async function save(notice: Notice, register: boolean) {
+    if (!register) return notices.put(notice)
+    const linked = linkedEvents(notice, meetings)
+    const input = { title: notice.title, day: notice.eventDay!, time: notice.eventTime!, endTime: notice.eventEnd ?? '',
+      place: notice.eventPlace ?? '' }
+    if (linked.length) {
+      if (!await notices.put(notice)) return false
+      store(meetings.map(item => linked.includes(item) && item.ownerId === member.userId ? { ...item, ...input } : item))
+      return true
+    }
+    const id = crypto.randomUUID()
+    // 공지를 먼저 저장한다. 일정 저장이 실패하면 연결 번호만 남고 화면에는 '추가' 버튼이 다시 보인다.
+    if (!await notices.put({ ...notice, meetingIds: [...notice.meetingIds ?? [], id] })) return false
+    store([...meetings, noticeEvent(id, member.userId, heading(notice), { ...input, kind: '세미나' })])
+    return true
+  }
+  async function addEvent(notice: Notice, input: EventInput) {
+    const event = noticeEvent(crypto.randomUUID(), member.userId, heading(notice), input)
+    if (!store([...meetings, event])) return false
+    await notices.put({ ...notice, meetingIds: [...notice.meetingIds ?? [], event.id] })
+    showEvent(event, notice.id, true)
+    return true
+  }
+
   if (writing) return <div className="notice-page">
     <NoticeEditor current={writing === 'new' ? undefined : writing} authorId={member.userId} author={member.name}
-      memberCount={lab.members.length} message={notices.message} report={notices.report} save={notices.put}
+      memberCount={lab.members.length} message={notices.message || problem} report={notices.report} save={save}
+      linked={writing !== 'new' && linkedEvents(writing, meetings).length > 0}
       close={() => { notices.report(''); setWriting(undefined) }}/>
   </div>
 
@@ -54,22 +110,40 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
   const shown = rows.slice((current - 1) * pageSize, current * pageSize)
   const summary = weekSummary(mine, member.userId, now)
   const events = upcoming(mine, today)
-  const opened = mine.find(notice => notice.id === reading)
+  const opened = mine.find(notice => notice.id === reading && !notice.draft)
+  // 함께 지울 수 있는 것은 내가 추가한 일정뿐이다.
+  const connected = removing ? linkedEvents(removing, meetings) : []
+  const deletable = connected.filter(meeting => meeting.ownerId === member.userId)
 
   function open(notice: Notice) {
     setMenu(undefined)
     if (notice.draft) return setWriting(notice)
     setReading(notice.id)
-    if (!notice.read.includes(member.userId)) void notices.put({ ...notice, read: [...notice.read, member.userId] })
+  }
+  function askRemove(notice: Notice) {
+    setMenu(undefined)
+    setWithEvents(false)
+    setRemoving(notice)
   }
   async function remove(notice: Notice) {
     const at = notices.items.findIndex(item => item.id === notice.id)
-    if (await notices.remove(notice.id)) setRemoved({ notice, at })
+    const events = withEvents ? deletable : []
     setRemoving(undefined)
+    if (!await notices.remove(notice.id)) return
+    const gone = events.length && store(meetings.filter(item => !events.includes(item))) ? events : []
+    setRemoved({ notice, at, events: gone })
+    setReading(undefined)
   }
   async function undo() {
-    if (removed && await notices.put(removed.notice, removed.at)) setRemoved(undefined)
+    if (!removed || !await notices.put(removed.notice, removed.at)) return
+    if (removed.events.length) store([...meetings, ...removed.events])
+    setRemoved(undefined)
   }
+  const toast = removed && <div className="notice-toast" role="status">
+    <span>✓</span><p>공지가 삭제되었습니다</p>
+    <button onClick={undo}>· 실행 취소</button>
+    <button aria-label="알림 닫기" onClick={() => setRemoved(undefined)}>×</button>
+  </div>
   const written = (notice: Notice) => {
     if (!notice.createdAt) return ''
     const date = new Date(notice.createdAt)
@@ -77,6 +151,28 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
     return (dayKey(date) === today ? '오늘' : shortDay(dayKey(date))) + ' ' + time
   }
   const badge = (notice: Notice) => <span className="notice-badge" data-urgent={!!notice.urgent}>{notice.urgent ? '긴급' : '일반'}</span>
+
+  const deleteDialog = removing && <Dialog title="이 공지를 삭제하시겠습니까?" close={() => setRemoving(undefined)}>
+    <div className="notice-delete">
+      <p>삭제한 공지는 목록에서 사라집니다.</p>
+      <div><strong>{heading(removing)}</strong><small>{removing.author} · {written(removing)}</small></div>
+      <label><input type="checkbox" checked={withEvents} disabled={!deletable.length} onChange={e => setWithEvents(e.target.checked)}/> 연결된 캘린더 일정도 함께 삭제</label>
+      {!connected.length ? <small>연결된 일정이 없어요.</small>
+        : connected.length > deletable.length && <small>다른 사람이 추가한 일정 {connected.length - deletable.length}개는 남아요.</small>}
+      <footer>
+        <button className="button" onClick={() => setRemoving(undefined)}>취소</button>
+        <button className="button danger" onClick={() => void remove(removing)}>삭제</button>
+      </footer>
+    </div>
+  </Dialog>
+
+  if (opened) return <div className="notice-page">
+    <NoticeDetail key={opened.id} notice={opened} lab={lab} member={member} meetings={meetings} now={now} written={written(opened)}
+      back={() => setReading(undefined)} edit={() => setWriting(opened)} remove={() => askRemove(opened)}
+      add={input => addEvent(opened, input)} show={meeting => showEvent(meeting, opened.id, false)}/>
+    {problem && <p role="alert">{problem}</p>}
+    {deleteDialog}
+  </div>
 
   return <div className="notice-page">
     <h1>공지사항</h1>
@@ -101,7 +197,6 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
             {badge(notice)}<span>{heading(notice)}</span>
             {notice.eventDay && <small>{shortDay(notice.eventDay)}</small>}
           </button>)}
-          {/* 고정 공지의 수정·삭제는 눌러서 연 창에서 한다. */}
         </section>}
 
         <section className="notice-list card" aria-label="공지 목록">
@@ -124,7 +219,7 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
                   onClick={() => setMenu(menu === notice.id ? undefined : notice.id)}>⋯</button>
                 {menu === notice.id && <div>
                   <button onClick={() => { setMenu(undefined); setWriting(notice) }}>수정</button>
-                  <button onClick={() => { setMenu(undefined); setRemoving(notice) }}>삭제</button>
+                  <button onClick={() => askRemove(notice)}>삭제</button>
                 </div>}
               </div>}
             </li>)}
@@ -140,13 +235,9 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
               <button aria-label="다음 페이지" disabled={current === pages} onClick={() => setPage(current + 1)}>›</button>
             </nav>
           </footer>
-          {removed && <div className="notice-toast" role="status">
-            <span>✓</span><p>공지가 삭제되었습니다</p>
-            <button onClick={undo}>· 실행 취소</button>
-            <button aria-label="알림 닫기" onClick={() => setRemoved(undefined)}>×</button>
-          </div>}
+          {toast}
         </section>
-        {notices.message && <p role="alert">{notices.message}</p>}
+        {(notices.message || problem) && <p role="alert">{notices.message || problem}</p>}
       </div>
 
       <aside className="notice-side">
@@ -174,27 +265,6 @@ export default function NoticeTab({ lab, member, now, openCalendar }: Props) {
       </aside>
     </div>
 
-    {/* 상세 화면(2-5)은 다음 단계에서 만든다. */}
-    {opened && <Dialog title={heading(opened)} close={() => setReading(undefined)}>
-      <small>{opened.urgent ? '긴급' : '일반'} · {opened.author} · {written(opened)}
-        {opened.eventDay && ' · 관련 일정 ' + opened.eventDay + ' ' + (opened.eventTime ?? '')}</small>
-      <p className="notice-text">{opened.body}</p>
-      {opened.attachments?.map(name => <small key={name}>첨부: {name}</small>)}
-      {manager && <div className="switch-actions">
-        <button className="button" onClick={() => { setReading(undefined); setRemoving(opened) }}>삭제</button>
-        <button className="button dark" onClick={() => { setReading(undefined); setWriting(opened) }}>수정</button>
-      </div>}
-    </Dialog>}
-    {removing && <Dialog title="이 공지를 삭제하시겠습니까?" close={() => setRemoving(undefined)}>
-      <div className="notice-delete">
-        <p>삭제한 공지는 목록에서 사라집니다.</p>
-        <div><strong>{heading(removing)}</strong><small>{removing.author} · {written(removing)}</small></div>
-        <label title="다음 단계에서 동작해요"><input type="checkbox" disabled/> 연결된 캘린더 일정도 함께 삭제</label>
-        <footer>
-          <button className="button" onClick={() => setRemoving(undefined)}>취소</button>
-          <button className="button danger" onClick={() => void remove(removing)}>삭제</button>
-        </footer>
-      </div>
-    </Dialog>}
+    {deleteDialog}
   </div>
 }

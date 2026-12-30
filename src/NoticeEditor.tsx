@@ -2,8 +2,11 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Dialog } from './AccountUI'
 import type { Notice } from './dashboardStore'
+import { ruleExtractor } from './extractSchedule'
+import type { ExtractedSchedule } from './extractSchedule'
 import { heading } from './notice'
 import { draftNoticeBody } from './noticeAI'
+import { dayKey } from './schedule'
 import { Toggle } from './ScheduleEditor'
 
 type Props = {
@@ -13,7 +16,8 @@ type Props = {
   memberCount: number
   message: string
   report: (text: string) => void
-  save: (notice: Notice) => Promise<boolean>
+  linked: boolean
+  save: (notice: Notice, register: boolean) => Promise<boolean>
   close: () => void
 }
 
@@ -25,11 +29,12 @@ const stamp = (iso: string) => {
   return `${date.getFullYear()}.${two(date.getMonth() + 1)}.${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`
 }
 
-export default function NoticeEditor({ current, authorId, author, memberCount, message, report, save, close }: Props) {
+export default function NoticeEditor({ current, authorId, author, memberCount, message, report, linked, save, close }: Props) {
   const published = !!current && !current.draft
   const [initial] = useState(() => ({
     title: current?.title ?? '', urgent: !!current?.urgent, category: current?.category ?? '', body: current?.body ?? '',
     pinned: !!current?.pinned, eventDay: current?.eventDay ?? '', eventTime: current?.eventTime ?? '',
+    eventEnd: current?.eventEnd ?? '', eventPlace: current?.eventPlace ?? '', register: false,
     files: current?.attachments ?? [],
   }))
   const [form, setForm] = useState(initial)
@@ -38,6 +43,21 @@ export default function NoticeEditor({ current, authorId, author, memberCount, m
   const [leaving, setLeaving] = useState(false)
   const [draft, setDraft] = useState<Draft>()
   const [soon, setSoon] = useState('')
+  const [found, setFound] = useState<ExtractedSchedule[]>()
+
+  function fill(item: ExtractedSchedule) {
+    // 못 찾은 항목은 이미 입력한 값을 남긴다. 날짜가 바뀌면 예전 시각은 지운다.
+    const same = item.day === form.eventDay
+    set({ eventDay: item.day, eventTime: item.startTime || (same ? form.eventTime : ''),
+      eventEnd: item.endTime || (same ? form.eventEnd : ''), eventPlace: item.place || form.eventPlace })
+  }
+  async function find() {
+    // "내일" 같은 표현은 처음 작성한 날짜를 기준으로 계산한다.
+    const base = dayKey(current?.createdAt && !current.draft ? new Date(current.createdAt) : new Date())
+    const items = await ruleExtractor(form.body, base)
+    setFound(items)
+    if (items.length) fill(items[0])
+  }
 
   function addFiles(files: FileList | null) {
     if (!files) return
@@ -70,6 +90,8 @@ export default function NoticeEditor({ current, authorId, author, memberCount, m
       title: form.title.trim(), body: form.body.trim(), urgent: form.urgent,
       category: (form.category || undefined) as Notice['category'], pinned: form.pinned,
       eventDay: form.eventDay || undefined, eventTime: form.eventDay && form.eventTime || undefined,
+      eventEnd: form.eventDay && form.eventEnd || undefined, eventPlace: form.eventDay && form.eventPlace.trim() || undefined,
+      meetingIds: current?.meetingIds,
       attachments: form.files.length ? form.files : undefined,
     }
   }
@@ -77,11 +99,13 @@ export default function NoticeEditor({ current, authorId, author, memberCount, m
     event.preventDefault()
     if (!form.title.trim() || !form.body.trim()) return report('제목과 본문을 입력해 주세요.')
     if (!form.category) return report('카테고리를 선택해 주세요.')
-    if (await save(build(false))) close()
+    if (form.eventEnd && form.eventTime >= form.eventEnd) return report('종료 시간은 시작 시간보다 늦어야 합니다.')
+    if (form.register && (!form.eventDay || !form.eventTime)) return report('캘린더에 등록하려면 관련 일정의 날짜와 시작 시간을 입력해 주세요.')
+    if (await save(build(false), form.register)) close()
   }
   async function saveDraft() {
     if (!form.title.trim()) return report('임시저장하려면 제목을 입력해 주세요.')
-    if (await save(build(true))) close()
+    if (await save(build(true), false)) close()
   }
   const back = () => JSON.stringify(form) === JSON.stringify(initial) ? close() : setLeaving(true)
 
@@ -152,14 +176,27 @@ export default function NoticeEditor({ current, authorId, author, memberCount, m
           </div>
           <small>연구실 구성원 {memberCount}명이 볼 수 있어요.</small>
         </div>
-        <div className="notice-when">
-          <label className="field">관련 일정<input type="date" min="1900-01-01" max="9999-12-31" value={form.eventDay}
-            onChange={e => set({ eventDay: e.target.value })}/></label>
-          <label className="field">시간<input type="time" value={form.eventTime} disabled={!form.eventDay}
-            onChange={e => set({ eventTime: e.target.value })}/></label>
+        <div className="field">
+          <div className="schedule-caption">관련 일정<button type="button" className="notice-find" onClick={find}>본문에서 일정 찾기</button></div>
+          <input aria-label="관련 일정 날짜" type="date" min="1900-01-01" max="9999-12-31" value={form.eventDay}
+            onChange={e => set({ eventDay: e.target.value })}/>
+          {found && <small role="status">{!found.length ? '본문에서 날짜를 찾지 못했어요.'
+            : '찾은 내용을 채웠어요. 저장하기 전에 확인해 주세요.'}</small>}
+          {found && found.length > 1 && <div className="schedule-options">{found.map((item, index) =>
+            <button type="button" key={index} aria-pressed={item.day === form.eventDay && (!item.startTime || item.startTime === form.eventTime)}
+              onClick={() => fill(item)}>{item.title && item.title + ' '}{item.day.slice(5).replace('-', '/')} {item.startTime}</button>)}</div>}
         </div>
-        <label className="notice-check"><input type="checkbox" disabled/>
-          <span>캘린더에 자동 등록<small>다음 단계에서 동작해요.</small></span></label>
+        <div className="notice-when">
+          <label className="field">시작 시간<input type="time" value={form.eventTime} disabled={!form.eventDay}
+            onChange={e => set({ eventTime: e.target.value })}/></label>
+          <label className="field">종료 시간<input type="time" value={form.eventEnd} disabled={!form.eventDay}
+            onChange={e => set({ eventEnd: e.target.value })}/></label>
+        </div>
+        <label className="field">장소<input value={form.eventPlace} maxLength={500} disabled={!form.eventDay}
+          onChange={e => set({ eventPlace: e.target.value })}/></label>
+        <label className="notice-check"><input type="checkbox" checked={form.register} onChange={e => set({ register: e.target.checked })}/>
+          <span>{linked ? '연결된 캘린더 일정도 함께 수정' : '캘린더에 자동 등록'}
+            <small>{linked ? '내가 추가한 일정만 바뀝니다.' : '랩 일정 카테고리로 등록돼요.'}</small></span></label>
         <div className="field">게시 예약
           <div className="schedule-options">
             <button type="button" aria-pressed="true" onClick={() => setSoon('')}>즉시 게시</button>
