@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Dialog } from './AccountUI'
 import type { Lab } from './accounts'
-import type { Meeting, Project } from './data'
+import type { ArchiveItem, Meeting, Project } from './data'
+import { useMeetingSetup } from './MeetingSetup'
 import { groups, labels } from './schedule'
 import switchOn from './assets/home/dropdown.svg'
 
@@ -12,6 +13,7 @@ type Props = {
   date: string
   lab: Lab
   projects: Project[]
+  seminarItems?: readonly ArchiveItem[]
   userId: string
   close: () => void
   commit: (entry: Meeting | null) => void
@@ -22,7 +24,7 @@ function Toggle({ label, enabled, change }: { label: string; enabled: boolean; c
     aria-label={label} onClick={change}>{enabled ? <img alt="" src={switchOn}/> : <span/>}</button>
 }
 
-export default function ScheduleEditor({ current, initialKind, date, lab, projects, userId, close, commit }: Props) {
+export default function ScheduleEditor({ current, initialKind, date, lab, projects, userId, close, commit, seminarItems }: Props) {
   const [kind, setKind] = useState(current?.kind ?? initialKind)
   const [repeat, setRepeat] = useState(current?.repeat)
   const [online, setOnline] = useState(!!current?.online)
@@ -31,9 +33,7 @@ export default function ScheduleEditor({ current, initialKind, date, lab, projec
   const [removing, setRemoving] = useState(false)
   const [error, report] = useState('')
   const readonly = !!current && current.ownerId !== userId
-  const choices = projects.flatMap(project => project.research.map((name, index) => ({
-    label: project.year + '년 · ' + project.project + ' / ' + name, id: project.studyIds?.[index],
-  })))
+  const setup = useMeetingSetup({ initial: current, lab, userId, guests, projects, kind, items: seminarItems, schedule: true })
   function save(entry: Meeting | null) {
     try { commit(entry) } catch { report('일정을 저장하지 못했습니다. 저장 공간을 확인해 주세요.') }
   }
@@ -49,8 +49,7 @@ export default function ScheduleEditor({ current, initialKind, date, lab, projec
       id: current?.id ?? crypto.randomUUID(), title: field('title'), kind, ownerId: userId,
       followUpFor: kind === '개인' ? undefined : current?.followUpFor,
       day: field('day'), time: field('time'), endTime: field('endTime'), place: field('place'),
-      online, guests: kind === '개인' ? [] : guests, reminder, repeat, research: choices.find(c => c.id === field('research'))?.label ?? field('research'),
-      studyId: choices.find(c => c.id === field('research'))?.id, memo: field('memo'),
+      online, guests: kind === '개인' ? [] : guests, reminder, repeat, ...setup.fields, memo: field('memo'),
     })
   }
   if (removing && current) return <Dialog title="일정을 삭제할까요?" close={() => setRemoving(false)}>
@@ -103,11 +102,7 @@ export default function ScheduleEditor({ current, initialKind, date, lab, projec
             <button type="button" key={minutes} aria-pressed={reminder === minutes} onClick={() => setReminder(minutes)}>
               {['10분 전','1시간 전','하루 전'][index]}</button>)}<small>작성자의 앱 알림에 표시됩니다.</small></div>}
         </div>
-        <label className="field">관련 연구<select name="research" defaultValue={current?.studyId || current?.research}>
-          <option value="">선택 안 함</option>{choices.map(({id, label}) => <option key={id || label} value={id || label}>{label}</option>)}
-          {current?.research && !choices.some(c => c.id === current.studyId && c.label === current.research) &&
-            <option value={current.research}>{current.research}</option>}
-        </select></label>
+      {setup.controls}
         <label className="field">메모<textarea name="memo" rows={2} maxLength={2000} defaultValue={current?.memo} placeholder="공유할 내용을 입력하세요"/></label>
       </fieldset>
       {error && <p role="alert">{error}</p>}
