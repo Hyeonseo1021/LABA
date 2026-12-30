@@ -5,6 +5,8 @@ import { readList } from './data'
 import { dayKey, days, shiftMonth } from './schedule'
 import type { MeetingRecord } from './meetingRecords'
 import { asDate, dateText, isDuplicateFollowUp, minutesKey, occurrenceId, relatedMeetings, scheduledDays, startRecord, when } from './meetingRecords'
+import { MeetingHistory } from './MeetingHistory'
+import { initialHistoryFilters } from './historyFilters'
 import { Details, MeetingDialog, MeetingForm } from './MeetingUI'
 import ScheduleEditor from './ScheduleEditor'
 import MeetingLive from './MeetingLive'
@@ -29,6 +31,8 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
   const [month, setMonth] = useState(now)
   const [popup, show] = useState<Popup>()
   const [current, open] = useState<string>()
+  const [browsing, browse] = useState(false)
+  const [filters, filter] = useState(initialHistoryFilters)
   const [error, report] = useState('')
   const booking = useRef<string | undefined>(undefined)
   useEffect(() => { booking.current = undefined }, [meetings])
@@ -71,14 +75,19 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
   if (record) {
     const { previous, next } = relatedMeetings(record, records)
     const props = { lab, userId, record, previous, back: () => open(undefined),
+      backLabel: browsing ? '회의록 목록으로' : '회의 일정으로',
       update: (changes: Partial<MeetingRecord>) => persist({ ...record, ...changes }) }
     return <div className="meet-page" key={record.id}>{record.stage === 'live' ?
       <MeetingLive {...props} items={items} projects={projects} download={download} preview={preview}/> :
       <MeetingMinutes {...props} items={items} projects={projects} meetings={meetings} book={book}
-        nextRecord={next} openRecord={open} agenda={() => open(undefined)}/>}
+        nextRecord={next} openRecord={open} agenda={() => { browse(false); open(undefined) }}/>}
       {alert}
     </div>
   }
+  if (browsing) return <div className="meet-page">
+    <MeetingHistory records={records} projects={projects} filters={filters} onFilter={filter}
+      open={open} back={() => browse(false)}/>
+  </div>
   const today = dayKey(now)
   const cells = scheduledDays(month, meetings, records)
   const events = cells.flatMap(cell => cell?.events ?? [])
@@ -128,7 +137,9 @@ export default function Meetings({ meetings, save, userId, lab, projects, items,
           </div>
         </section>
         <section className="meet-card meet-history">
-          <header><h2>지난 회의록</h2></header>
+          <header><h2>지난 회의록</h2>
+            <button className="meet-link" onClick={() => browse(true)}>회의록 전체 보기</button>
+          </header>
           <div className="meet-scroll">
             {history.map(r => <button key={r.id} onClick={() => open(r.id)}>
               <strong>{r.event.title}</strong><small>{r.stage === 'live' ? '진행 중 · 이어하기' : r.stage === 'review' ? '마무리 중' : dateText(r.event.day)}</small>
