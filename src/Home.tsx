@@ -143,7 +143,7 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
     {tab === '공지사항' ? <NoticeTab lab={lab} member={member} now={now} meetings={meetings} saveMeetings={save}
       initial={openNotice} showEvent={showEvent} openCalendar={() => { setView('month'); setTab('캘린더') }}/>
     : tab === '진행중인 연구' ? <ResearchTab lab={lab} member={member} projects={projects} today={dayKey(now)} openArchive={openArchive}/>
-    : tab === '멤버' ? <MemberTab lab={lab} member={member} meetings={meetings} now={now} invite={invite}/>
+    : tab === '멤버' ? <MemberTab lab={lab} member={member} meetings={meetings} projects={projects} now={now} save={save} invite={invite}/>
     : <div className="calendar-tab" role="tabpanel" aria-label="캘린더">
       <div className="calendar-head">
         <h1>{view === 'month' ? '월별 일정' : '오늘 TO-DO'}</h1>

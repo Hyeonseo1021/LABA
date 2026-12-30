@@ -1,7 +1,7 @@
 // 멤버 화면의 계산. 화면 코드 없이 이 파일만 테스트할 수 있다.
 import type { Meeting } from './data'
 import type { Notice, Task } from './dashboardStore.ts'
-import { dayKey, onDay } from './schedule.ts'
+import { dayKey, eventsFor, onDay } from './schedule.ts'
 
 export const ranks = ['교수', '박사', '석사', '학부연구생'] as const
 export type Rank = (typeof ranks)[number]
@@ -30,10 +30,40 @@ export function maskAccount(account: string) {
   return bank ? bank + ' ' + number : number
 }
 
+const involves = (item: Meeting, userId: string) => item.ownerId === userId || !!item.guests?.includes(userId)
+
+// 공개 일정: 랩 일정과 회의 중 그 멤버가 만들었거나 참석자인 것. '나의 일정'은 보여주지 않는다.
+export const publicEvents = (meetings: Meeting[], userId: string) =>
+  meetings.filter(item => item.kind !== '개인' && involves(item, userId))
+
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+const clock = (hour: number) => String(hour).padStart(2, '0') + ':00'
+
+// 이번 주 평일 9~18시에서 비어 있는 1시간을 빠른 것부터 고른다.
+// 랩 일정은 연구실 전체 일정으로 보고, 회의는 people 중 한 명이라도 관련되면 겹친 것으로 본다.
+export function freeSlots(meetings: Meeting[], people: string[], now: Date, count = 3) {
+  const busy = meetings.filter(item => item.kind === '세미나' || item.kind === '미팅' && people.some(id => involves(item, id)))
+  const slots: { day: string; time: string; endTime: string }[] = []
+  for (let weekday = 1; weekday <= 5 && slots.length < count; weekday++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + weekday, 12)
+    const taken = eventsFor(busy, date).filter(item => item.time).map(item => {
+      const start = minutes(item.time)
+      const end = item.endTime ? minutes(item.endTime) : 0
+      return [start, end > start ? end : start + 60] // 종료 시간이 없으면 1시간으로 본다.
+    })
+    for (let hour = 9; hour < 18 && slots.length < count; hour++) {
+      const past = new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour) <= now
+      if (!past && !taken.some(([start, end]) => start < (hour + 1) * 60 && end > hour * 60))
+        slots.push({ day: dayKey(date), time: clock(hour), endTime: clock(hour + 1) })
+    }
+  }
+  return slots
+}
+
 // 이번 달 1일부터 오늘까지의 활동. 회의는 참석자이거나 만든 사람인 것을 센다(반복 회의는 날마다).
 export function activity(meetings: Meeting[], notices: Notice[], tasks: Task[] | undefined, userId: string, today: Date) {
   const month = dayKey(today).slice(0, 7)
-  const joined = meetings.filter(item => item.kind === '미팅' && (item.ownerId === userId || item.guests?.includes(userId)))
+  const joined = meetings.filter(item => item.kind === '미팅' && involves(item, userId))
   let attended = 0
   for (let date = 1; date <= today.getDate(); date++) {
     const day = new Date(today.getFullYear(), today.getMonth(), date, 12)

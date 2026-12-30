@@ -34,7 +34,6 @@
 .member-views { display: flex; padding: 0 6px; border-radius: 8px; }
 .home-dashboard .member-views button { min-width: 72px; margin-right: 16px; padding: 7px 10px; border-bottom: 2px solid transparent; color: #666; font-size: 13px; }
 .home-dashboard .member-views button[aria-selected=true] { border-bottom-color: #222; color: #222; font-weight: 700; }
-.member-soon { margin: 0; padding: 20px; color: var(--muted); }
 
 .member-info { display: grid; grid-template-columns: minmax(0,1fr) 252px; gap: 12px; align-items: start; }
 .member-profile { min-width: 0; padding: 16px; }
@@ -77,7 +76,42 @@
 .member-editor .field input { width: 100%; }
 .member-editor footer { display: flex; justify-content: flex-end; gap: 8px; }
 
+/* 공개 일정 (피그마 4-2) */
+.member-schedule { display: grid; grid-template-columns: minmax(0,1fr) 224px; gap: 12px; align-items: start; }
+.member-calendar { min-width: 0; padding: 14px; }
+.member-calendar > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.member-calendar h2 { margin: 0; font-size: 17px; }
+.home-dashboard .member-calendar header > button:not(.button) { width: 28px; height: 28px; border: 1px solid var(--home-line); border-radius: 6px; }
+.member-calendar header .button { margin-left: auto; }
+.member-legend { display: flex; gap: 12px; margin: 8px 0; color: var(--muted); font-size: 11px; }
+.member-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; background: var(--event-color); }
+.member-days { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); }
+.member-days > span { padding-bottom: 4px; text-align: center; font-size: 11px; }
+.member-days > div { display: flex; flex-direction: column; gap: 2px; height: 84px; overflow-y: auto; scrollbar-width: thin; padding: 3px; border: solid var(--home-line); border-width: 1px 1px 0 0; }
+.member-days > div:nth-of-type(7n+1) { border-left-width: 1px; }
+.member-days > div:nth-last-of-type(-n+7) { border-bottom-width: 1px; }
+.member-days > div[data-outside=true] { background: #fafafa; color: #999; }
+.member-days small { font-size: 11px; }
+.member-days [aria-current=date] { font-weight: 700; text-decoration: underline; }
+.home-dashboard .member-days button { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; border-radius: 2px; background: var(--event-color); text-align: left; font-size: 10px; line-height: 15px; }
+
+.member-slots { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; }
+.member-slots h3 { margin: 0; font-size: 14px; }
+.member-slots p { margin: 0; font-size: 12px; }
+.member-slots > small { color: var(--muted); font-size: 11px; }
+.member-people { display: flex; flex-wrap: wrap; gap: 4px; }
+.member-people > span, .home-dashboard .member-people button { padding: 3px 8px; border-radius: 5px; background: #ececec; font-size: 11px; }
+.member-slots select { width: 100%; height: 30px; border: 1px solid var(--home-line); border-radius: 6px; background: white; font-size: 12px; }
+.member-slots ol { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-dashboard .member-slots li button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 12px; border: 1px solid var(--home-line); border-radius: 8px; text-align: left; }
+.home-dashboard .member-slots li:first-child button { background: #f7f7f8; }
+.home-dashboard .member-slots li button:hover { border-color: #333; }
+.member-slots li b { font-size: 16px; }
+.member-slots li strong, .member-slots li small { display: block; font-size: 12px; }
+.member-slots li small { color: var(--muted); }
+
 @container home (max-width: 1060px) {
+  .member-schedule { grid-template-columns: minmax(0,1fr); }
   .member-page { padding: 16px; gap: 12px; }
   .member-layout { grid-template-columns: 200px minmax(0,1fr); gap: 12px; }
   .member-info { grid-template-columns: minmax(0,1fr); }

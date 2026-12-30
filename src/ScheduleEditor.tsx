@@ -10,6 +10,7 @@ type Props = {
   current?: Meeting
   initialKind: Meeting['kind']
   date: string
+  preset?: { time?: string; endTime?: string; guests?: string[] } // 새 일정 창에 미리 채울 값
   lab: Lab
   projects: Project[]
   userId: string
@@ -22,12 +23,12 @@ export function Toggle({ label, enabled, change }: { label: string; enabled: boo
     aria-label={label} onClick={change}>{enabled ? <img alt="" src={switchOn}/> : <span/>}</button>
 }
 
-export default function ScheduleEditor({ current, initialKind, date, lab, projects, userId, close, commit }: Props) {
+export default function ScheduleEditor({ current, initialKind, date, preset, lab, projects, userId, close, commit }: Props) {
   const [kind, setKind] = useState(current?.kind ?? initialKind)
   const [repeat, setRepeat] = useState(current?.repeat)
   const [online, setOnline] = useState(!!current?.online)
   const [reminder, setReminder] = useState(current?.reminder)
-  const [guests, setGuests] = useState(current?.guests ?? [])
+  const [guests, setGuests] = useState(current?.guests ?? preset?.guests ?? [])
   const [removing, setRemoving] = useState(false)
   const [day, setDay] = useState(current?.day ?? date)
   const [query, setQuery] = useState('')
@@ -89,8 +90,8 @@ export default function ScheduleEditor({ current, initialKind, date, lab, projec
         </div>
         <div className="schedule-dates">
           <label className="field">날짜 *<input name="day" type="date" min="1900-01-01" max="9999-12-31" value={day} onChange={e => setDay(e.target.value)} required/></label>
-          <label className="field">시작 시간<input name="time" type="time" defaultValue={current?.time} required/></label>
-          <label className="field">종료 시간<input name="endTime" type="time" defaultValue={current?.endTime}/></label>
+          <label className="field">시작 시간<input name="time" type="time" defaultValue={current?.time ?? preset?.time} required/></label>
+          <label className="field">종료 시간<input name="endTime" type="time" defaultValue={current?.endTime ?? preset?.endTime}/></label>
         </div>
         <div className="field">
           <div className="schedule-caption">반복 설정<Toggle label="반복 설정" enabled={!!repeat} change={() => setRepeat(repeat ? undefined : 'weekly')}/></div>

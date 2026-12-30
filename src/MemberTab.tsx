@@ -4,17 +4,21 @@ import type { Lab, Member } from './accounts'
 import { Dialog } from './AccountUI'
 import { memberList, noticeList, taskList } from './dashboardStore'
 import type { MemberProfile } from './dashboardStore'
-import type { Meeting } from './data'
+import type { Meeting, Project } from './data'
 import { activity, maskAccount, maskAddress, maskBirth, rankOf, ranks } from './member'
 import type { Rank } from './member'
+import PublicSchedule from './PublicSchedule'
 import { useList } from './useList'
 import './member.css'
 
-type Props = { lab: Lab; member: Member; meetings: Meeting[]; now: Date; invite: () => void }
+type Props = {
+  lab: Lab; member: Member; meetings: Meeting[]; projects: Project[]; now: Date
+  save: (meetings: Meeting[]) => void; invite: () => void
+}
 
 const signatureLimit = 500 * 1024
 
-export default function MemberTab({ lab, member, meetings, now, invite }: Props) {
+export default function MemberTab({ lab, member, meetings, projects, now, save: saveMeetings, invite }: Props) {
   const profiles = useList(useMemo(() => memberList(lab.id), [lab.id]))
   const notices = useList(useMemo(() => noticeList(lab.id), [lab.id]))
   const tasks = useList(useMemo(() => taskList(lab.id, member.userId), [lab.id, member.userId]))
@@ -124,7 +128,8 @@ export default function MemberTab({ lab, member, meetings, now, invite }: Props)
           <button role="tab" aria-selected={view === 'schedule'} onClick={() => setView('schedule')}>공개 일정</button>
         </div>
 
-        {view === 'schedule' ? <p className="member-soon card">공개 일정은 준비 중이에요.</p> : <div className="member-info">
+        {view === 'schedule' ? <PublicSchedule key={person.userId} lab={lab} userId={member.userId} person={person}
+          meetings={meetings} projects={projects} now={now} save={saveMeetings}/> : <div className="member-info">
           <section className="member-profile card">
             <div className="member-title">
               <span className="member-photo" aria-hidden="true">{person.name.slice(0, 1)}</span>
