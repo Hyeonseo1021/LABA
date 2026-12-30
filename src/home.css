@@ -161,40 +161,6 @@
 
 .home-dashboard .laba-dialog { font-size: 14px; }
 .home-dashboard .dialog-body p { margin: 0; }
-.schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
-.home-dashboard .laba-dialog:has(.schedule-editor) { width: min(616px, 94vw); max-height: calc(100dvh - 20px); border-radius: 16px; }
-.home-dashboard .dialog-body:has(.schedule-editor) { padding: 24px 28px 14px; gap: 2px; }
-.home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading h2 { font-size: 21px; line-height: 30px; }
-.home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading button { align-self: center; font-size: 28px; font-weight: 300; line-height: 30px; text-decoration: none; color: #444; }
-.home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading button { font-size: 0; }
-.home-dashboard .dialog-body:has(.schedule-editor) .dialog-heading button::after { content: '×' / ''; font-size: 28px; }
-.schedule-editor > p { font-size: 12px; }
-.schedule-editor > p[role=alert] { color: #b3261e; margin-top: 12px; }
-.schedule-editor fieldset { min-width: 0; margin: 14px -28px 0; padding: 18px 28px 0; border: 0; border-top: 1px solid var(--home-line); display: grid; gap: 12px; }
-.schedule-editor .field { min-width: 0; gap: 7px; }
-.schedule-editor .field :is(input, select, textarea) { width: 100%; padding: 8px 12px; min-height: 40px; }
-.schedule-editor .field textarea { min-height: 56px; }
-.schedule-dates { display: grid; grid-template-columns: 1.77fr 1fr 1fr; gap: 13px; }
-.schedule-caption { justify-content: space-between; }
-.schedule-caption small, .schedule-options small { font-weight: 400; font-size: 11px; color: var(--muted); }
-.schedule-options { gap: 8px; flex-wrap: wrap; }
-.schedule-options button { font-weight: 400; border-radius: 7px; min-height: 34px; }
-.home-dashboard .schedule-options button { border: 1px solid var(--home-line); padding: 6px 14px; min-width: 76px; color: #555; }
-.home-dashboard .schedule-options button[aria-pressed=true] { background: #ebebeb; border-color: #333; color: #222; font-weight: 700; }
-.schedule-options button[aria-pressed=true]::before { content: '✓ '; }
-.guest-picker { display: grid; gap: 8px; }
-.guest-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 42px; padding: 5px 10px; border: 1px solid #ddd; border-radius: 8px; }
-.home-dashboard .guest-box .guest-chip { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: #f7f7f8; font-size: 12px; font-weight: 400; }
-.guest-chip i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #333; color: white; font-size: 10px; font-style: normal; font-weight: 700; }
-.home-dashboard .guest-more { padding: 3px 6px; color: var(--muted); }
-.schedule-editor .field .guest-box input { flex: 1; width: auto; min-width: 90px; min-height: 30px; padding: 2px 4px; border: 0; }
-.schedule-toggle span { display: block; width: 36px; height: 20px; border-radius: 14px; background: #d8d8d8; padding: 2px; }
-.schedule-toggle span::after { content: ''; display: block; width: 16px; height: 16px; background: white; border-radius: 50%; }
-/* 창이 낮아 스크롤이 생겨도 삭제·취소·저장 버튼은 아래에 붙어 있다. */
-.schedule-editor footer { position: sticky; bottom: 0; z-index: 1; background: white; justify-content: flex-end; margin: 18px -28px -14px; padding: 13px 28px 14px; border-top: 1px solid var(--home-line); }
-.schedule-editor footer .button { font-size: 12px; min-width: 92px; min-height: 34px; padding-block: 6px; }
-.schedule-editor footer .danger { margin-right: auto; min-width: 98px; }
-
 /* 공지에서 추가한 일정 (피그마 2-5c) */
 .added-toast { display: flex; align-items: center; gap: 24px; min-width: 0; margin-left: auto; padding: 6px 14px; border: 1px solid var(--home-line); border-radius: 8px; background: #ececec; white-space: nowrap; overflow: hidden; }
 .added-toast span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }

@@ -6,6 +6,7 @@ import type { ArchiveItem, Meeting, Project } from './data'
 import { useMeetingSetup } from './MeetingSetup'
 import { days, groups, labels } from './schedule'
 import switchOn from './assets/home/dropdown.svg'
+import './scheduleEditor.css'
 
 type Props = {
   current?: Meeting
@@ -70,7 +71,7 @@ export default function ScheduleEditor({ current, initialKind, date, preset, lab
   }
   if (removing && current) return <Dialog title="일정을 삭제할까요?" close={() => setRemoving(false)}>
     <p>{current.title}{current.repeat ? ' · 반복 일정 전체가 삭제됩니다.' : ''}</p>
-    <div className="switch-actions">
+    <div className="switch-actions schedule-remove">
       <button className="button" onClick={() => setRemoving(false)}>취소</button>
       <button className="button danger" onClick={() => save(null)}>일정 삭제</button>
     </div>

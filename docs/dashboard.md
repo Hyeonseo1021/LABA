@@ -100,14 +100,14 @@
 4. **AI 연결:** 연결 방식과 API 키 보관 위치를 정해야 합니다. 채울 곳은 `src/noticeAI.ts`의 `draftNoticeBody`입니다. 일정 추출은 `src/extractSchedule.ts`의 `ScheduleExtractor` 형태에 맞추면 규칙 기반과 바꿔 쓸 수 있습니다.
 5. **아카이브 서버 업데이트:** 대시보드 작업과는 별개지만 배포 전에 필요합니다. `archive-download` 함수를 먼저 배포하고 마이그레이션 3개를 적용한 뒤 새 앱을 배포합니다. 순서는 [supabase/README.md](../supabase/README.md#연구-아카이브)를 따릅니다. 실제 서버에 이미 적용했는지는 확인하지 않았습니다.
 
-## dev와 합칠 때
+## dev와 합치기
 
-2026-12-31 기준 dev에 회의록 기능 커밋이 더 있고, `src/ScheduleEditor.tsx`에서 **충돌 3곳**이 납니다. 양쪽을 모두 남겨야 합니다.
+dev를 merge해서 `src/ScheduleEditor.tsx` 충돌을 해결함. 양쪽 기능을 모두 유지했습니다.
 
-- **dev 쪽:** `useMeetingSetup`(`setup.fields`, `setup.controls`), `seminarItems` 속성. `setup.fields`가 빠지면 연구 연결이나 발표 설정이 저장되지 않을 수 있습니다.
-- **대시보드 쪽:** 피그마에 맞춘 화면, `preset` 속성(회의 시간 미리 채우기), `Toggle` 내보내기(`NoticeEditor.tsx`에서 사용)
+- **dev 쪽:** `useMeetingSetup`(관련 연구, 세미나 발표 설정), `seminarItems` 속성
+- **대시보드 쪽:** 피그마에 맞춘 화면, `preset` 속성(회의 시간 미리 채우기), `Toggle` 내보내기
 
-합친 뒤 `npm test`와 `npm run build`를 다시 실행하고, 세미나 및 미팅 화면의 일정 창도 확인하세요.
+일정 창은 홈과 세미나 및 미팅 화면에서 같이 쓰므로, 스타일은 `src/scheduleEditor.css`에 따로 두고 `ScheduleEditor.tsx`에서 불러옵니다. 공지의 "캘린더에 추가" 창과 공지 작성 화면도 같은 `schedule-*` 스타일을 씁니다.
 
 ## 남은 정리
 
