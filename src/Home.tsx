@@ -126,9 +126,7 @@ export default function Home({ lab, member, projects, now, meetings, save, openA
           <button aria-pressed={view === 'todo'} onClick={() => setView('todo')}>오늘 TO-DO</button>
         </div>
       </div>
-      {view === 'todo' ? <section className="home-panel card">
-        <TodoPanel labId={lab.id} userId={member.userId} today={dayKey(now)}/>
-      </section> : <>
+      {view === 'todo' ? <TodoPanel labId={lab.id} userId={member.userId} today={dayKey(now)}/> : <>
       <MonthStats labId={lab.id} meetings={meetings} projects={projects} now={now}/>
       <div className="home-columns">
       <section className="home-calendar card" aria-label="연구실 캘린더">

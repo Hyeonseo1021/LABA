@@ -3,7 +3,11 @@
 import { readList } from './data.ts'
 
 export type Notice = { id: string; title: string; body: string; author: string; read: string[] }
-export type Task = { id: string; day: string; title: string; done: boolean }
+// priority와 time은 예전에 저장한 할 일에는 없다.
+export type Task = {
+  id: string; day: string; title: string; done: boolean
+  priority?: '높음' | '보통' | '낮음'; time?: string
+}
 export type Progress = { id: string; percent: number; due: string }
 
 // 서버로 바꿔도 화면 코드가 그대로이도록 처음부터 Promise(나중에 도착하는 값)를 돌려준다.

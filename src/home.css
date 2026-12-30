@@ -161,11 +161,8 @@
 .home-dashboard .laba-dialog { font-size: 14px; }
 .home-dashboard .dialog-body p { margin: 0; }
 .summary-line, .schedule-caption, .schedule-editor footer, .schedule-options { display: flex; align-items: center; gap: 10px; }
-.summary-line strong, .summary-line label, .summary-line input[name=title] { flex: 1; min-width: 0; }
+.summary-line strong { flex: 1; min-width: 0; }
 .summary-line .field { flex: 1; }
-.summary-line input[name=title] { min-height: 40px; border: 1px solid var(--home-line); padding: 6px 10px; border-radius: 8px; }
-.summary-line input[type=checkbox] { vertical-align: middle; margin-right: 10px; accent-color: #333; }
-.summary-line label:has(:checked) { text-decoration: line-through; color: #777; }
 .home-notice { border-top: 1px solid var(--home-line); padding-top: 14px; }
 .home-notice summary { cursor: pointer; font-weight: 500; }
 .home-notice small { display: block; margin-block: 6px; }
@@ -203,12 +200,91 @@
 .schedule-editor footer .button { font-size: 12px; min-width: 92px; min-height: 34px; padding-block: 6px; }
 .schedule-editor footer .danger { margin-right: auto; min-width: 98px; }
 
+/* 오늘 TO-DO (피그마 1-2) */
+.todo-layout { display: grid; grid-template-columns: minmax(0,1fr) clamp(258px, 28.32%, 370px); gap: 20px; flex: 1; min-height: 0; }
+.todo-layout .card { border-radius: 14px; border-color: var(--home-line); box-shadow: 0 2px 6px #0f17290a; }
+.todo-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 20px; gap: 14px; }
+.todo-main > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.todo-main h2, .todo-side h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.todo-main h2 { font-size: 16px; }
+.todo-main h2 > span, .todo-side h3 > span { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 7px; background: #ececec; font-size: 15px; }
+.home-dashboard .full-view { font-size: 12px; font-weight: 500; cursor: default; white-space: nowrap; }
+.todo-progress { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-radius: 10px; background: #fafafa; }
+.todo-progress strong { display: block; font-size: 14px; }
+.todo-progress small { color: var(--muted); font-size: 11px; }
+.todo-progress b { font-size: 21px; }
+.todo-bar { grid-column: 1/-1; height: 6px; border-radius: 4px; background: #efefef; overflow: hidden; }
+.todo-bar > span { display: block; height: 100%; background: #333; border-radius: inherit; }
+.todo-filters { display: flex; align-items: flex-end; gap: 30px; border-bottom: 1px solid var(--home-line); }
+.home-dashboard .todo-filters button { min-width: 62px; padding-bottom: 9px; text-align: left; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+.home-dashboard .todo-filters button[aria-pressed=true] { color: #222; font-weight: 700; border-bottom-color: #222; }
+.todo-filters select { margin: 0 0 6px auto; border: 0; background: transparent; color: var(--muted); font-size: 11px; }
+.todo-list { flex: 1; min-height: 60px; overflow-y: auto; margin: -8px 0 0; padding: 0; list-style: none; }
+.todo-list li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--home-line); }
+.todo-list input[type=checkbox] { appearance: none; flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin: 1px 0 0; border: 1px solid #ccc; border-radius: 4px; background: white; cursor: pointer; }
+.todo-list input[type=checkbox]:checked { background: #333; border-color: #333; }
+.todo-list input[type=checkbox]:checked::after { content: '✓'; color: white; font-size: 12px; line-height: 1; }
+.home-dashboard .todo-title { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; text-align: left; }
+.todo-title span { font-size: 13px; overflow-wrap: anywhere; }
+.todo-title small { font-size: 11px; color: var(--muted); }
+.todo-list li[data-done=true] .todo-title span { text-decoration: line-through; color: #777; }
+.todo-list i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #333; }
+.todo-list i[data-priority="높음"] { background: #c0261c; }
+.todo-list i[data-priority="낮음"] { background: #aaa; }
+.todo-list li[data-done=true] i { opacity: .8; }
+.todo-badge { flex: none; align-self: center; width: 74px; padding: 4px 0; border: 1px solid transparent; border-radius: 6px; background: #f7f7f8; text-align: center; font-size: 11px; color: #555; }
+.todo-badge[data-status="완료"] { background: #e9e9e9; }
+.todo-badge[data-status="오늘 마감"] { background: white; border-color: #c0261c; color: #8a5a00; }
+.todo-badge[data-status="지남"] { background: #fdeceb; color: #b3261e; }
+.todo-list .todo-empty { justify-content: center; color: var(--muted); border: 0; }
+.todo-add { border: 1px solid var(--home-line); border-radius: 8px; background: #fafafa; padding: 4px 14px; }
+.todo-add > div:first-child { display: flex; align-items: center; gap: 8px; }
+.todo-add input[name=title] { flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; }
+.home-dashboard .todo-add button { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.todo-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.todo-options :is(input, select) { min-height: 32px; padding: 3px 8px; border: 1px solid #ddd; border-radius: 6px; background: white; font-size: 12px; }
+.todo-add .todo-options { display: none; padding: 4px 0 6px; }
+.todo-add:focus-within .todo-options { display: flex; }
+.todo-summary { margin: -4px 0 0; color: var(--muted); font-size: 11px; }
+.todo-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+.todo-side > section { flex: none; padding: 14px 18px; }
+.todo-calendar header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+.home-dashboard .todo-calendar header button { width: 24px; font-size: 16px; color: var(--muted); }
+.mini-month { display: grid; grid-template-columns: repeat(7,1fr); justify-items: center; align-items: center; row-gap: 2px; font-size: 11px; color: var(--muted); }
+.mini-month > span { line-height: 20px; }
+.home-dashboard .mini-month button { width: 22px; height: 20px; border-radius: 11px; font-size: 11px; }
+.mini-month > :nth-child(7n+1) { color: #b3261e; }
+.home-dashboard .mini-month button[aria-current=date] { background: #222; color: white; font-weight: 700; }
+.home-dashboard .mini-month button[aria-pressed=true]:not([aria-current=date]) { box-shadow: inset 0 0 0 1px #222; }
+.todo-side h3 { font-size: 14px; margin-bottom: 8px; }
+.todo-side h3 small { margin-left: auto; font-weight: 400; font-size: 11px; color: var(--muted); }
+.todo-due p { margin: 0; color: var(--muted); }
+.home-dashboard .todo-due > button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; text-align: left; }
+.todo-due b { flex: none; width: 34px; padding: 3px 0; border-radius: 6px; background: #f7f7f8; text-align: center; font-size: 10px; color: #555; }
+.todo-due b[data-tone=urgent] { background: #fdeceb; color: #b3261e; }
+.todo-due button > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }
+.todo-due button > small { color: var(--muted); font-size: 11px; }
+.todo-rate p { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 8px; }
+.todo-rate p strong { font-size: 17px; }
+.todo-rate p small { font-size: 11px; }
+.rate-chart { display: flex; justify-content: space-between; }
+.rate-chart > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rate-chart > div > span { display: flex; align-items: flex-end; width: 18px; height: 70px; border-radius: 5px; background: #f1f1f1; overflow: hidden; }
+.rate-chart > div > span > span { width: 100%; border-radius: 5px; background: #9a9a9a; }
+.rate-chart small { font-size: 10px; color: var(--muted); }
+.rate-chart [data-today=true] > span > span { background: #333; }
+.rate-chart [data-today=true] small { color: #222; font-weight: 700; }
+.todo-editor { display: grid; gap: 12px; }
+.todo-editor > input { min-height: 40px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; }
+.todo-editor footer { display: flex; justify-content: flex-end; gap: 8px; }
+.todo-editor footer .danger { margin-right: auto; }
+
 @container home (max-width: 1060px) {
   .home-tabbar { padding: 0 18px; }
   .home-tabs { gap: 34px; }
   .calendar-tab { padding: 16px; gap: 14px; }
   .home-dashboard > .home-panel { margin: 16px; }
-  .stat-grid, .home-columns { gap: 14px; }
+  .stat-grid, .home-columns, .todo-layout { gap: 14px; }
   .stat-card { padding: 0 12px; gap: 10px; }
   .stat-change { margin-left: 2px; }
   .home-calendar, .home-agenda { padding: 14px; }
@@ -220,7 +296,13 @@
 @container home (max-width: 850px) {
   .calendar-tab { padding: 12px; gap: 10px; }
   .home-dashboard > .home-panel { margin: 12px; }
-  .stat-grid, .home-columns { gap: 10px; }
+  .stat-grid, .home-columns, .todo-layout { gap: 10px; }
+  .todo-layout { grid-template-columns: minmax(0,1fr) 224px; }
+  .todo-main, .todo-side > section { padding: 11px; }
+  .todo-filters { gap: 12px; }
+  .home-dashboard .todo-filters button { min-width: 0; }
+  .todo-badge { width: 58px; }
+  .rate-chart > div > span { width: 14px; }
   .stat-card { padding: 0 9px; gap: 7px; }
   .stat-icon { width: 30px; height: 30px; border-radius: 8px; }
   .stat-icon svg { width: 17px; height: 17px; }
@@ -252,6 +334,9 @@
   .agenda-item { padding: 0 6px; font-size: 11px; }
   .home-agenda { padding-inline: 8px; }
   .agenda-actions small { font-size: 9px; }
+  /* 좁은 창에서는 오른쪽 카드들을 작업 목록 아래로 내린다. */
+  .todo-layout { display: flex; flex-direction: column; overflow-y: auto; }
+  .todo-main, .todo-side, .todo-list { flex: none; overflow: visible; }
   .month-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; }
 }
 @media (max-height: 805px) {
@@ -269,6 +354,10 @@
   .agenda-content section + section { margin-top: 14px; }
 }
 @media (max-height: 670px) {
+  .todo-main { padding-block: 8px; gap: 7px; overflow-y: auto; }
+  .todo-progress { padding-block: 6px; gap: 6px; }
+  .todo-list { flex: none; overflow: visible; margin-top: 0; }
+  .todo-list li { padding: 6px 0; }
   .home-tabbar { height: 34px; }
   .calendar-tab { gap: 7px; padding-block: 7px; }
   .calendar-head h1 { font-size: 16px; line-height: 24px; }
