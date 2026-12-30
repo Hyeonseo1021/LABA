@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { Dialog } from './AccountUI'
 import type { Lab } from './accounts'
 import type { Meeting } from './data'
-import type { ActionItem, MeetingRecord } from './meetingRecords'
-import { dateText, names, when } from './meetingRecords'
+import type { MeetingRecord } from './meetingRecords'
+import { names, when } from './meetingRecords'
+import { useMeetingSetup } from './MeetingSetup'
+import type { MeetingResources } from './MeetingSetup'
 import go from './assets/meetings/go.png'
 
 export type SessionProps = {
@@ -13,6 +15,8 @@ export type SessionProps = {
   userId: string
   update: (changes: Partial<MeetingRecord>) => boolean
   back: () => void
+  backLabel?: string
+  previous?: MeetingRecord
 }
 type Close = { close: () => void }
 
@@ -20,7 +24,7 @@ export function Go({ mode }: { mode: 'live' | 'review' | 'saved' }) {
   return <span className={'meet-go ' + mode}><img src={go} alt=""/></span>
 }
 
-export function MeetingHeader({ record, lab, back, review, children }: SessionProps & { review?: boolean; children: ReactNode }) {
+export function MeetingHeader({ record, lab, back, backLabel, review, children }: SessionProps & { review?: boolean; children: ReactNode }) {
   const live = record.stage === 'live'
   return <header className="meet-bar">
     <div className="meet-info">
@@ -29,7 +33,7 @@ export function MeetingHeader({ record, lab, back, review, children }: SessionPr
       <p>{live ? names(record.event, lab) : review ? record.event.title : when(record.event)}</p>
     </div>
     <div className="meet-actions">{children}
-      <button className="mb plain" onClick={back}>회의 일정으로</button>
+      <button className="mb plain" onClick={back}>{backLabel ?? '회의 일정으로'}</button>
     </div>
   </header>
 }
@@ -53,22 +57,26 @@ export function Details({ event, lab }: { event: Meeting; lab: Lab }) {
     <p>참여자<b>{names(event, lab)}</b></p>
     {event.place && <p>{event.online ? '온라인 링크' : '장소'}<b>{event.place}</b></p>}
     {event.research && <p>관련 연구<b>{event.research}</b></p>}
+    {event.kind === '세미나' && !!event.talks?.length && <p>발표 순서<b>{event.talks.map(talk =>
+      lab.members.find(p => p.userId === talk.presenterId)?.name ?? '이전 구성원').join(' → ')}</b></p>}
     {event.memo && <p>메모<b>{event.memo}</b></p>}
   </div>
 }
 
-export function MeetingForm({ lab, initial, userId, mode, close, commit }: Close & {
+export function MeetingForm({ lab, initial, userId, mode, close, commit, projects, items }: Close & MeetingResources & {
   lab: Lab; initial: Meeting; userId: string; mode: 'create' | 'draft' | 'book'; commit: (event: Meeting) => void
 }) {
   const [title, setTitle] = useState(initial.title)
   const [guests, setGuests] = useState(() => new Set([initial.ownerId, ...initial.guests ?? []]))
+  const [kind, setKind] = useState(initial.kind)
+  const setup = useMeetingSetup({ initial, userId, lab, projects, items, guests: [...guests], kind })
   const create = mode === 'create'
   return <MeetingDialog title={create ? '회의 만들기' : mode === 'draft' ? '다음 회의 초안' : '다음 회의 예약'}
     hint="회의 이름과 일시, 참여자를 선택하세요." close={close} cancel="취소"
     actions={<button className="mb primary" disabled={!title.trim()}>{mode === 'draft' ? '초안 저장' : '일정에 추가'}</button>}
     submit={form => {
       const place = String(form.get('place')).trim()
-      commit({ ...initial, ownerId: userId, kind: form.get('kind') === '세미나' ? '세미나' : '미팅',
+      commit({ ...initial, ...setup.fields, ownerId: userId, kind,
         title: title.trim(), day: String(form.get('day')), time: String(form.get('time')),
         place, online: /^https?:\/\//i.test(place),
         guests: lab.members.filter(p => p.userId !== userId && guests.has(p.userId)).map(p => p.userId) })
@@ -87,29 +95,10 @@ export function MeetingForm({ lab, initial, userId, mode, close, commit }: Close
           setGuests(next)
         }}>{person.name}</button>)}
     </div></fieldset>
-    <div className="meet-split place"><label>구분<select name="kind" defaultValue={initial.kind}><option>미팅</option><option>세미나</option></select></label>
+    <div className="meet-split place"><label>구분<select name="kind" value={kind}
+      onChange={e => setKind(e.target.value === '세미나' ? '세미나' : '미팅')}><option>미팅</option><option>세미나</option></select></label>
       <label>장소 또는 링크 (선택)<input name="place" defaultValue={initial.place} maxLength={500}/></label></div>
-  </MeetingDialog>
-}
-
-export function TaskInfo({ task }: { task: ActionItem }) {
-  return <div className="meet-task">
-    <h3>{task.title}</h3>
-    <p>담당자 <b>{task.assignee || '미정'}</b>기한 <b title={task.due}>{task.due ? dateText(task.due) : '미정'}</b></p>
-  </div>
-}
-
-export function TaskForm({ lab, task, close, commit }: Close & { lab: Lab; task?: ActionItem; commit: (task: ActionItem) => void }) {
-  const [title, setTitle] = useState(task?.title ?? '')
-  return <MeetingDialog title={task ? '후속 업무 수정' : '후속 업무 추가'} hint="업무 내용, 담당자와 기한을 정하세요."
-    close={close} cancel="취소" actions={<button className="mb primary" disabled={!title.trim()}>변경 저장</button>}
-    submit={form => commit({ title: title.trim(), assignee: String(form.get('assignee')), due: String(form.get('due')),
-      done: task?.title === title.trim() && task.done })}>
-    <label>업무 내용<input required value={title} maxLength={240} onChange={e => setTitle(e.target.value)}/></label>
-    <label>담당자<select name="assignee" defaultValue={task?.assignee}>
-      <option value="">미정</option>{lab.members.map(member => <option key={member.userId}>{member.name}</option>)}
-    </select></label>
-    <label>기한<input type="date" name="due" defaultValue={task?.due} min="1900-01-01" max="9999-12-31"/></label>
+    {setup.controls}
   </MeetingDialog>
 }
 

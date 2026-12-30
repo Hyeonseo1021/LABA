@@ -528,6 +528,7 @@ function Workspace(props: WorkspaceProps & { saved: NonNullable<ReturnType<typeo
             projects={projects}
             items={activeItems}
             download={downloadItem}
+            preview={service.download}
             now={now}
             save={(next) => saveMeetings([...calendar.filter((e) => e.kind === '개인'), ...next])}
           />

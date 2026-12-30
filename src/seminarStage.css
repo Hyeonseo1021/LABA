@@ -1,0 +1,112 @@
+.meet-page .seminar-stage {
+  display: grid;
+  grid-template-columns: clamp(212px, 21%, 272px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  flex: 1;
+  min-height: 320px;
+  padding: var(--pad);
+}
+.seminar-stage .stage-controls, .seminar-stage .stage-materials {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.seminar-stage .stage-controls {
+  overflow-y: auto;
+  gap: var(--gap);
+  padding: 3px;
+}
+.seminar-stage .stage-speakers label, .seminar-stage .stage-speakers p,
+.seminar-stage .stage-timer span, .seminar-stage .stage-materials small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.seminar-stage select {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: var(--edge);
+  border-radius: 8px;
+  background: white;
+  color: #222;
+  font-weight: 700;
+  padding: 7px 10px;
+  text-overflow: ellipsis;
+}
+.seminar-stage .stage-speakers select { font-size: 22px; margin: 6px 0 10px; }
+.seminar-stage .stage-speakers p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.seminar-stage .stage-speakers b { font-size: 14px; color: #222; }
+.seminar-stage .meet-actions { gap: 6px; margin-top: 12px; }
+.seminar-stage .meet-actions .mb { flex: 1 0 auto; padding-inline: 7px; }
+.seminar-stage .stage-timer {
+  border-top: var(--edge);
+  padding-top: var(--gap);
+}
+.seminar-stage .stage-timer strong {
+  display: block;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+.seminar-stage .stage-actions { display: grid; gap: 6px; margin-top: auto; }
+.seminar-stage .stage-actions p { font-size: 12px; }
+.seminar-stage .stage-materials { gap: 10px; }
+.seminar-stage .stage-material-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.seminar-stage .stage-material-bar b { max-height: 4.5em; overflow-y: auto; }
+.seminar-stage .preview-panel { flex: 1; }
+.seminar-stage .preview-toolbar {
+  height: auto;
+  padding: 6px 10px;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.seminar-stage .preview-toolbar button { min-width: 28px; min-height: 28px; }
+.seminar-stage .preview-fallback { overflow: auto; }
+.seminar-stage .paper-scroll[data-zoom="100"] :is(img, canvas) {
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  box-shadow: none;
+}
+.seminar-stage:fullscreen { background: white; border-radius: 0; border: 0; }
+.seminar-stage:fullscreen .preview-toolbar button[aria-label="전체 화면"] { display: none; }
+.seminar-stage .preview-panel:fullscreen { border: 0; border-radius: 0; }
+.meet-page .stage-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  text-align: center;
+  text-wrap: balance;
+  gap: 12px;
+  padding: var(--pad);
+  overflow: auto;
+}
+.seminar-stage .stage-empty { border: var(--edge); border-radius: 8px; }
+.stage-empty p, .stage-empty svg { color: var(--muted); }
+
+@container home (max-width: 760px) {
+  .meet-page .seminar-stage:not(:fullscreen) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: clamp(510px, calc(300px + 48cqw), 660px);
+  }
+  .seminar-stage:not(:fullscreen) .stage-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: end;
+  }
+  .seminar-stage .stage-speakers select { font-size: 18px; margin-block: 4px; padding-block: 4px; }
+  .seminar-stage .stage-timer { border: 0; padding-top: 0; }
+  .seminar-stage .stage-actions { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+  .seminar-stage .stage-actions p { grid-column: 1 / -1; }
+  .seminar-stage .meet-actions { margin-top: 6px; }
+  .seminar-stage .paper-scroll { padding: 6px; }
+}
